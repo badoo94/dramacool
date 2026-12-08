@@ -59,6 +59,7 @@ export type Database = {
       }
       ads: {
         Row: {
+          clean_seconds: number
           created_at: string
           cta_label: string
           cta_target: string
@@ -72,6 +73,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          clean_seconds?: number
           created_at?: string
           cta_label?: string
           cta_target: string
@@ -84,6 +86,7 @@ export type Database = {
           title?: string
         }
         Update: {
+          clean_seconds?: number
           created_at?: string
           cta_label?: string
           cta_target?: string
@@ -656,6 +659,7 @@ export type Database = {
         Args: { _episode_id: string }
         Returns: {
           ad_id: string
+          clean_seconds: number
           cta_label: string
           cta_target: string
           cta_type: string

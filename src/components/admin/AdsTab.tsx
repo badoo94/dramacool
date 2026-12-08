@@ -14,6 +14,23 @@ const input = "h-10 w-full rounded-xl border border-border bg-background px-3 te
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
+function CleanSecondsEditor({ ad, busy, onSave }: { ad: Ad; busy: boolean; onSave: (value: number) => Promise<void> }) {
+  const [value, setValue] = useState(String(ad.clean_seconds));
+  const numeric = Number(value);
+  const valid = Number.isInteger(numeric) && numeric >= 0 && numeric <= 120;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (valid) void onSave(numeric).catch(() => {}); }} className="mt-3 rounded-xl border border-vip/25 bg-vip/5 p-3">
+      <label className="text-[11px] font-bold text-foreground">Mode épuré automatique à</label>
+      <div className="mt-2 flex items-center gap-2">
+        <input type="number" inputMode="numeric" min={0} max={120} step={1} required value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Seconde du mode épuré pour ${ad.title || ad.id}`} disabled={busy} className="h-9 w-20 rounded-lg border border-border bg-background px-2 text-xs" />
+        <span className="text-[11px] text-muted-foreground">secondes</span>
+        <Button type="submit" variant="outline" disabled={busy || !valid || numeric === ad.clean_seconds} className="ml-auto h-9 rounded-full px-3 text-[11px]">Enregistrer</Button>
+      </div>
+      <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">0 = uniquement avec le bouton. À la fin, toute l'interface réapparaît.</p>
+    </form>
+  );
+}
+
 /** Ads shown before a locked episode to users without VIP and without enough points. */
 export function AdsTab() {
   const qc = useQueryClient();
@@ -35,9 +52,10 @@ export function AdsTab() {
   const [ctaType, setCtaType] = useState<AdCtaType>("url");
   const [ctaTarget, setCtaTarget] = useState("");
   const [seconds, setSeconds] = useState(String(AD_MIN_SECONDS));
+  const [cleanSeconds, setCleanSeconds] = useState("0");
 
   function reset() {
-    setTitle(""); setMediaUrl(""); setFile(null); setCtaLabel(""); setCtaTarget(""); setMediaType("image"); setCtaType("url"); setSeconds(String(AD_MIN_SECONDS)); setOpen(false);
+    setTitle(""); setMediaUrl(""); setFile(null); setCtaLabel(""); setCtaTarget(""); setMediaType("image"); setCtaType("url"); setSeconds(String(AD_MIN_SECONDS)); setCleanSeconds("0"); setOpen(false);
   }
 
   async function create(e: React.FormEvent) {
@@ -48,8 +66,13 @@ export function AdsTab() {
       return;
     }
     const wait = Number(seconds);
+    const cleanAt = Number(cleanSeconds);
     if (mediaType === "image" && (!Number.isInteger(wait) || wait < AD_IMAGE_SECONDS_MIN || wait > AD_IMAGE_SECONDS_MAX)) {
       toast.error(`Indiquez une durée entre ${AD_IMAGE_SECONDS_MIN} et ${AD_IMAGE_SECONDS_MAX} secondes`);
+      return;
+    }
+    if (mediaType === "video" && (!Number.isInteger(cleanAt) || cleanAt < 0 || cleanAt > 120)) {
+      toast.error("Indiquez une seconde d'activation entre 0 et 120");
       return;
     }
     if (file) {
@@ -67,6 +90,7 @@ export function AdsTab() {
         cta_label: ctaLabel.trim() || (ctaType === "whatsapp" ? "Contacter sur WhatsApp" : "En savoir plus"),
         cta_type: ctaType, cta_target: target,
         display_seconds: mediaType === "image" ? clampAdSeconds(wait) : AD_MIN_SECONDS,
+        clean_seconds: mediaType === "video" ? cleanAt : 0,
       });
       if (error) throw new Error(error.message);
       await qc.invalidateQueries({ queryKey: ["admin-ads"] });
@@ -85,6 +109,19 @@ export function AdsTab() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     await qc.invalidateQueries({ queryKey: ["admin-ads"] });
+  }
+
+  async function saveCleanSeconds(ad: Ad, value: number) {
+    if (!Number.isInteger(value) || value < 0 || value > 120) {
+      toast.error("Indiquez une seconde d'activation entre 0 et 120");
+      throw new Error("Durée invalide");
+    }
+    setBusy(true);
+    const { error } = await supabase.from("ads").update({ clean_seconds: value }).eq("id", ad.id);
+    setBusy(false);
+    if (error) { toast.error(error.message); throw new Error(error.message); }
+    await qc.invalidateQueries({ queryKey: ["admin-ads"] });
+    toast.success(value === 0 ? "Activation automatique désactivée" : `Mode épuré automatique à ${value} s`);
   }
 
   async function remove(ad: Ad) {
@@ -133,7 +170,14 @@ export function AdsTab() {
               <input type="number" inputMode="numeric" min={AD_IMAGE_SECONDS_MIN} max={AD_IMAGE_SECONDS_MAX} step={1} required value={seconds} onChange={(e) => setSeconds(e.target.value)} aria-label="Durée d'affichage de l'image en secondes" className={input} />
             </label>
           ) : (
-            <p className="text-xs text-muted-foreground">Le bouton « Regarder l'épisode » apparaît à la fin de la vidéo.</p>
+            <div className="space-y-3 rounded-xl border border-vip/25 bg-vip/5 p-3">
+              <p className="text-xs text-muted-foreground">Le bouton « Regarder l'épisode » apparaît à la fin de la vidéo.</p>
+              <label className="block space-y-1 text-xs font-semibold text-foreground">
+                Seconde d'activation automatique du mode épuré
+                <input type="number" inputMode="numeric" min={0} max={120} step={1} required value={cleanSeconds} onChange={(e) => setCleanSeconds(e.target.value)} aria-label="Seconde d'activation du mode épuré" className={input} />
+              </label>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">Seul « S'abonner au VIP » reste visible. 0 = activation uniquement avec « Agrandir la pub ». Tout réapparaît à la fin.</p>
+            </div>
           )}
           <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} maxLength={40} placeholder="Texte du bouton (ex. Commander)" aria-label="Texte du bouton" className={input} />
           <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-background p-1">
@@ -165,7 +209,7 @@ export function AdsTab() {
                   : <video src={ad.media_url} preload="none" muted className="h-20 w-28 shrink-0 rounded-md border border-border bg-background object-cover" />}
                 <div className="min-w-0 flex-1">
                   <h3 className="break-words text-sm font-bold">{ad.title || "Sans titre"}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{ad.media_type === "image" ? `Image · ${ad.display_seconds} s` : "Vidéo · jusqu'à la fin"} · bouton « {ad.cta_label} »</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{ad.media_type === "image" ? `Image · ${ad.display_seconds} s` : `Vidéo · épuré ${ad.clean_seconds > 0 ? `à ${ad.clean_seconds} s` : "manuel"}`} · bouton « {ad.cta_label} »</p>
                   <p className="mt-1 flex items-center gap-1 break-all text-xs text-muted-foreground">
                     {ad.cta_type === "whatsapp" ? <MessageCircle className="h-3.5 w-3.5 shrink-0" /> : <ExternalLink className="h-3.5 w-3.5 shrink-0" />}
                     {ad.cta_type === "whatsapp" ? `WhatsApp +${ad.cta_target}` : ad.cta_target}
@@ -174,6 +218,7 @@ export function AdsTab() {
                     <Switch aria-label={`Activer la publicité ${ad.title || ad.id}`} disabled={busy} checked={ad.is_active} onCheckedChange={(v) => void toggle(ad, v)} />
                     {ad.is_active ? "Active" : "En pause"}
                   </label>
+                  {ad.media_type === "video" && <CleanSecondsEditor key={`${ad.id}:${ad.clean_seconds}`} ad={ad} busy={busy} onSave={(value) => saveCleanSeconds(ad, value)} />}
                 </div>
                 <Button variant="ghost" size="icon" disabled={busy} aria-label={`Supprimer la publicité ${ad.title || ad.id}`} onClick={() => void remove(ad)} className="shrink-0 text-destructive"><Trash2 /></Button>
               </article>

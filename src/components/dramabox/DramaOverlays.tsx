@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -364,6 +364,7 @@ function PaywallModal() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [adClean, setAdClean] = useState(false);
   const {
     paywallTarget,
     closePaywall,
@@ -374,6 +375,10 @@ function PaywallModal() {
     setActiveTab,
     closePlayer,
   } = useAppStore();
+
+  useEffect(() => {
+    setAdClean(false);
+  }, [paywallTarget?.ad?.viewId]);
 
   if (!paywallTarget) return null;
 
@@ -415,19 +420,21 @@ function PaywallModal() {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label={ad ? "Publicité" : "Débloquer l'épisode"} className={ad ? "relative h-[min(92dvh,46rem)] w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl" : "relative max-h-[94dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl"}>
-        <Button variant="ghost"
-          type="button"
-          onClick={closePaywall}
-          aria-label="Fermer"
-          className={ad ? "absolute right-3 top-3 z-20 h-8 w-8 rounded-full bg-background/60 text-foreground backdrop-blur-sm" : "absolute right-4 top-4 text-muted-foreground hover:text-foreground"}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        {!adClean && (
+          <Button variant="ghost"
+            type="button"
+            onClick={closePaywall}
+            aria-label="Fermer"
+            className={ad ? "absolute right-3 top-3 z-20 h-8 w-8 rounded-full bg-background/60 text-foreground backdrop-blur-sm" : "absolute right-4 top-4 text-muted-foreground hover:text-foreground"}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
 
         {intro ? (
           <AdIntroView drama={drama} busy={busy} onWatchAds={() => { setBusy(true); void revealAd().finally(() => setBusy(false)); }} />
         ) : ad ? (
-          <AdUnlockView key={ad.viewId} ad={ad} episodeNumber={episodeIndex + 1} busy={busy} onContinue={() => void handleAdDone()} onVip={handleVipUnlock} />
+          <AdUnlockView key={ad.viewId} ad={ad} episodeNumber={episodeIndex + 1} busy={busy} onContinue={() => void handleAdDone()} onVip={handleVipUnlock} onCleanChange={setAdClean} />
         ) : (
         <>
         <div className="flex flex-col items-center text-center">

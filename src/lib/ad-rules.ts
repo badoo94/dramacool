@@ -11,6 +11,8 @@ export interface AdCreative {
   ctaTarget: string;
   /** Seconds an image ad stays up before the episode button appears (set by the admin). */
   displaySeconds: number;
+  /** Video second when the clean screen starts; 0 means manual activation only. */
+  cleanSeconds: number;
 }
 
 /** Shortest time any ad stays on screen before the episode opens (the database enforces it too). */
@@ -38,6 +40,17 @@ export function adWaitSeconds(input: {
   if (input.mediaType === "image") return Math.max(0, clampAdSeconds(input.displaySeconds) - input.elapsed);
   if (!input.ended && !input.failed) return null;
   return Math.max(0, AD_MIN_SECONDS - input.elapsed);
+}
+
+/** Automatic clean screen starts at the admin-set video second and always ends with the video. */
+export function shouldAutoCleanAd(input: {
+  mediaType: "image" | "video";
+  cleanSeconds: number;
+  currentTime: number;
+  ended: boolean;
+  failed: boolean;
+}): boolean {
+  return input.mediaType === "video" && !input.ended && !input.failed && input.cleanSeconds > 0 && input.currentTime >= input.cleanSeconds;
 }
 
 /** Per-series unlock limits (points and ads are counted separately; defaults 5 + 5). */

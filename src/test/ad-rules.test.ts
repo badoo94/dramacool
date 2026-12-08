@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adCtaHref, adWaitSeconds, normalizeWhatsapp, unlockPath, unlockLimitsLeft } from "@/lib/ad-rules";
+import { adCtaHref, adWaitSeconds, normalizeWhatsapp, shouldAutoCleanAd, unlockPath, unlockLimitsLeft } from "@/lib/ad-rules";
 import { autoCleanDelayMs, doubleTapSeekSeconds, seekTarget, swipeEpisodeStep } from "@/lib/player-gestures";
 
 describe("locked episode: points first, ad otherwise", () => {
@@ -41,6 +41,21 @@ describe("when the \"watch the episode\" button appears on an ad", () => {
   });
   it("does not trap the viewer behind a video that cannot play", () => {
     expect(adWaitSeconds({ mediaType: "video", displaySeconds: 5, elapsed: 5, ended: false, failed: true })).toBe(0);
+  });
+});
+
+describe("automatic clean screen on a video ad", () => {
+  it("activates at the exact second configured by the admin", () => {
+    const video = { mediaType: "video" as const, cleanSeconds: 5, ended: false, failed: false };
+    expect(shouldAutoCleanAd({ ...video, currentTime: 4.9 })).toBe(false);
+    expect(shouldAutoCleanAd({ ...video, currentTime: 5 })).toBe(true);
+  });
+  it("keeps activation manual when the admin sets 0", () => {
+    expect(shouldAutoCleanAd({ mediaType: "video", cleanSeconds: 0, currentTime: 30, ended: false, failed: false })).toBe(false);
+  });
+  it("never stays clean after the video ends or fails", () => {
+    expect(shouldAutoCleanAd({ mediaType: "video", cleanSeconds: 5, currentTime: 30, ended: true, failed: false })).toBe(false);
+    expect(shouldAutoCleanAd({ mediaType: "video", cleanSeconds: 5, currentTime: 30, ended: false, failed: true })).toBe(false);
   });
 });
 

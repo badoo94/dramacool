@@ -32,7 +32,7 @@ export const startAdUnlock=createServerFn({method:'POST'}).middleware([requireSu
  const result=await context.supabase.rpc('start_ad_unlock',{_episode_id:ep.id});
  if(result.error) throw new Error(result.error.message);
  const ad=result.data?.[0]; if(!ad) return null;
- return {viewId:ad.view_id,adId:ad.ad_id,title:ad.title,mediaType:ad.media_type==='video'?'video' as const:'image' as const,mediaUrl:ad.media_url,ctaLabel:ad.cta_label,ctaType:ad.cta_type==='whatsapp'?'whatsapp' as const:'url' as const,ctaTarget:ad.cta_target,displaySeconds:ad.display_seconds};
+ return {viewId:ad.view_id,adId:ad.ad_id,title:ad.title,mediaType:ad.media_type==='video'?'video' as const:'image' as const,mediaUrl:ad.media_url,ctaLabel:ad.cta_label,ctaType:ad.cta_type==='whatsapp'?'whatsapp' as const:'url' as const,ctaTarget:ad.cta_target,displaySeconds:ad.display_seconds,cleanSeconds:ad.clean_seconds};
 });
 export const completeAdUnlock=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>z.object({viewId:z.string().uuid()}).parse(d)).handler(async({data,context})=>{
  const result=await context.supabase.rpc('complete_ad_unlock',{_view_id:data.viewId});
