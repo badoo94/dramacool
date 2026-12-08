@@ -1,0 +1,1 @@
+alter table public.app_settings add column auto_clean_seconds integer not null default 5 check (auto_clean_seconds between 0 and 120);

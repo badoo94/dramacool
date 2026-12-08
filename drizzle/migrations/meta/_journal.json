@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796226200234,
+      "tag": "0000_dramaville_core_and_ads",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796238474818,
+      "tag": "0001_ad_display_seconds",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796255405274,
+      "tag": "0002_player_auto_clean_seconds",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796376474837,
+      "tag": "0003_episode_social_admin_unlock_plan_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796639919692,
+      "tag": "0004_admin_roles_vip_price_google_toggle_social_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796657157442,
+      "tag": "0005_series_unlock_limits",
+      "breakpoints": true
+    }
+  ]
+}

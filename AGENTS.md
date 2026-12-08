@@ -28,3 +28,31 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- `/admin` and the `/succès-*` routes are never linked from public UI; reach them only by URL. Why: owner wants a hidden console and secret payment callbacks.
+- Admin rights live in `public.user_roles` (checked with `has_role`); the first signed-in user may claim admin via `claim_first_admin()`. Why: avoid hardcoded credentials.
+- All APIShort calls go through `src/lib/apishort.server.ts` (X-API-Key + api_key); key = admin's local key if sent, else `APISHORT_KEY` secret. Why: one client, no key in code.
+- The 23-provider route registry is `src/lib/apishort-registry.json`; endpoint choice is derived from it in `src/lib/apishort.ts`. Why: keep routes data-driven.
+- VIP is scoped: Afro Drama plan unlocks series whose category contains "Afro"; General plan unlocks the rest (`hasVipAccess`). Why: two catalogues, four plans.
+- Uploaded media goes to the private `media` bucket, served via long-lived signed URLs (public buckets are blocked in this workspace).
+- Plan crediting, referral rewards and episode debits run only in SECURITY DEFINER SQL functions (`grant_plan`, `apply_referral`, `unlock_episode`); profiles' coins/VIP columns are not client-writable.
+
+- Catalogue, search, detail and episode server functions use authenticated Cloud clients and published/source-enabled reads, never APIShort. Why: the whole catalogue now requires sign-in without consuming provider quota.
+- APIShort health is persisted from explicit admin requests only; missing provider quota/reset fields stay unknown. Why: status views must not consume calls or fabricate balances.
+- APIShort imports save, via atomic `import_apishort_series`, only episodes with an http(s) video; announced counts are ignored; refuse when none is playable or fewer than the saved copy. Why: partial answers must import without emptying or shrinking a series.
+- Admin APIShort browsing is one card per listing endpoint, fields and URL derived from the registry (`listingEndpointKeys`, `endpointFields`, `endpointUrlPath`). Why: each provider has its own routes and required parameters.
+
+- All catalogue and admin pages live under the client-only authenticated layout; auth remains public. Why: browser sessions cannot be checked during SSR.
+- Episode metadata comes from watch_episodes with locked video URLs redacted; unlock_episode atomically debits configured points and saves account entitlements. Why: browser storage never grants paid access.
+- Global source switches do not overwrite individual publication flags. Why: re-enabling a source preserves series-specific decisions.
+- PlanSuccess never credits VIP on navigation; grant_plan is restricted until verified payment integration exists. Why: a hidden URL is not payment proof.
+- Media uploads share uploadMedia and remain in the private media bucket; downloads require the episode's own `episodes.download_enabled` flag plus episode access (`series.download_enabled` is no longer read). Why: the admin decides downloadability per episode.
+- Shared visibility/payment URL rules stay in a browser-safe pure module. Why: server catalogue helpers must not import the browser Cloud client.
+- A locked episode is opened through `requestUnlock` in `src/lib/app-store.tsx`, following `unlockPath` (`src/lib/ad-rules.ts`): access → play, enough points → automatic debit, otherwise an ad. Why: one path for clicks and auto-advance.
+- Ads are chosen and credited only in SQL (`start_ad_unlock`, `complete_ad_unlock`): never the previous ad again when several are active, and a minimum viewing delay before the unlock. Why: the browser must not pick the ad or grant the episode.
+- When the episode button appears on an ad is decided by `adWaitSeconds` (`src/lib/ad-rules.ts`): end of a video, `ads.display_seconds` for an image; `complete_ad_unlock` enforces the image delay. Why: the admin sets the image duration and the browser alone must not shorten it.
+- Clean-screen gestures live in `src/lib/player-gestures.ts`; elements that stay visible in clean mode carry the `player-keep` class; clean mode starts from the eye button or after the idle delay `app_settings.auto_clean_seconds` (`autoCleanDelayMs`), a single tap or the eye leaves it, a double tap seeks, a vertical swipe changes episode (`swipeEpisodeStep`). Why: the owner wants the interface back on any tap and an admin-set idle delay.
+- The payment dialog never links out to `payment_url`; it only expands the embedded page to full screen. Why: the owner wants payment to stay inside the app.
+- The app name comes from `app_settings.app_name` via `useAppName()`; never hard-code a brand or provider name in UI text (`AppTitleSync` rewrites tab titles). Why: the admin renames the app and several providers feed the catalogue.
+- This project was imported from github.com/badoo94/dramaville; schema lives in `drizzle/migrations/0000_dramaville_core_and_ads.sql`, and the import status in `.lovable/migrate-external-project/ledger.json`. Why: records and users of the original app are not imported yet.

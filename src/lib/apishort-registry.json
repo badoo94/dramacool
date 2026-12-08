@@ -1,0 +1,1267 @@
+{
+  "base_url": "https://apishort.com",
+  "auth": {
+    "header": "X-API-Key",
+    "query_param": "api_key"
+  },
+  "platforms": {
+    "shortmax": {
+      "name": "ShortMax",
+      "base": "/v1/shortmax/api/v1",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/popular",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "new": {
+          "method": "GET",
+          "path": "/new",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "hot": {
+          "method": "GET",
+          "path": "/hot",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "category": {
+          "method": "GET",
+          "path": "/category/{id}",
+          "params": [
+            "lang",
+            "pageSize"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/alleps/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "blinkdrama": {
+      "name": "BlinkDrama",
+      "base": "/v1/blinkdrama/api/v1",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/popular",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/alleps/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "vibeshort": {
+      "name": "VibeShort",
+      "base": "/v1/vibeshort/api/v1",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/popular",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/alleps/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "storyreel": {
+      "name": "StoryReel",
+      "base": "/v1/storyreel/api/v1",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/popular",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/alleps/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "dramarush": {
+      "name": "DramaRush",
+      "base": "/v1/dramarush/api/v1",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/popular",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/alleps/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "dramawave": {
+      "name": "DramaWave",
+      "base": "/v1/dramawave/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "lang"
+          ]
+        },
+        "recommend": {
+          "method": "GET",
+          "path": "/recommend",
+          "params": [
+            "lang",
+            "next"
+          ]
+        },
+        "anime": {
+          "method": "GET",
+          "path": "/anime",
+          "params": [
+            "lang",
+            "next"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang",
+            "next"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "dramabox": {
+      "name": "DramaBox",
+      "base": "/v1/dramabox/api/dramabox",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "latest": {
+          "method": "GET",
+          "path": "/latest",
+          "params": [
+            "lang"
+          ]
+        },
+        "trending": {
+          "method": "GET",
+          "path": "/trending",
+          "params": [
+            "lang"
+          ]
+        },
+        "foryou": {
+          "method": "GET",
+          "path": "/foryou",
+          "params": [
+            "lang"
+          ]
+        },
+        "browse": {
+          "method": "GET",
+          "path": "/browse",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "dubbed": {
+          "method": "GET",
+          "path": "/dubbed",
+          "params": [
+            "classify",
+            "page",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "query",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail",
+          "params": [
+            "bookId",
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/allepisode",
+          "params": [
+            "bookId"
+          ]
+        }
+      }
+    },
+    "netshort": {
+      "name": "NetShort",
+      "base": "/v1/netshort/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/language"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home/{page}",
+          "params": [
+            "lang"
+          ]
+        },
+        "banner": {
+          "method": "GET",
+          "path": "/banner",
+          "params": [
+            "lang"
+          ]
+        },
+        "categories": {
+          "method": "GET",
+          "path": "/categories",
+          "params": [
+            "lang"
+          ]
+        },
+        "list": {
+          "method": "GET",
+          "path": "/list/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q",
+            "page"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "watch": {
+          "method": "GET",
+          "path": "/watch/{id}/{ep}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "flextv": {
+      "name": "FlexTV",
+      "base": "/v1/flextv/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages",
+          "params": [
+            "lang"
+          ]
+        },
+        "tabs": {
+          "method": "GET",
+          "path": "/drama/tabs",
+          "params": [
+            "lang"
+          ]
+        },
+        "home": {
+          "method": "GET",
+          "path": "/drama/home",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "popular": {
+          "method": "GET",
+          "path": "/drama/popular",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "newest": {
+          "method": "GET",
+          "path": "/drama/newest",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/drama/search",
+          "params": [
+            "keyword",
+            "page",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/detail",
+          "params": [
+            "series_id",
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/allepisodes",
+          "params": [
+            "id",
+            "lang"
+          ]
+        }
+      }
+    },
+    "flickreels": {
+      "name": "FlickReels",
+      "base": "/v1/flickreels",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/api/home",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "list": {
+          "method": "GET",
+          "path": "/api/list",
+          "params": [
+            "lang",
+            "page",
+            "page_size",
+            "category_id"
+          ]
+        },
+        "trending": {
+          "method": "GET",
+          "path": "/trending",
+          "params": [
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/batchload/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "reelshort": {
+      "name": "ReelShort",
+      "base": "/v1/reelshort",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "trending": {
+          "method": "GET",
+          "path": "/trending",
+          "params": [
+            "lang"
+          ]
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "tab",
+            "lang"
+          ]
+        },
+        "shelf": {
+          "method": "GET",
+          "path": "/shelf/{id}",
+          "params": [
+            "page",
+            "limit",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "chapters": {
+          "method": "GET",
+          "path": "/chapters/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/allepisodes/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "stardusttv": {
+      "name": "StardustTV",
+      "base": "/v1/stardusttv",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/user/lang-list"
+        },
+        "hot": {
+          "method": "GET",
+          "path": "/video/hot-list",
+          "params": [
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/video/search",
+          "params": [
+            "keyword",
+            "lang"
+          ]
+        },
+        "categories": {
+          "method": "GET",
+          "path": "/category/list",
+          "params": [
+            "lang"
+          ]
+        },
+        "tabRecommend": {
+          "method": "GET",
+          "path": "/video/tab-recommend",
+          "params": [
+            "tab_id"
+          ]
+        },
+        "banner": {
+          "method": "GET",
+          "path": "/banner/tab",
+          "params": [
+            "tab_id"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/video/summary-info",
+          "params": [
+            "vid"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/video/episodes",
+          "params": [
+            "vid"
+          ]
+        }
+      }
+    },
+    "dramabite": {
+      "name": "DramaBite",
+      "base": "/v1/dramabite",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "lang"
+          ]
+        },
+        "module": {
+          "method": "GET",
+          "path": "/module",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/episodes/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "play": {
+          "method": "GET",
+          "path": "/play/{id}/{ep}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "starshort": {
+      "name": "StarShort",
+      "base": "/v1/starshort/api/starshort",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "categories": {
+          "method": "GET",
+          "path": "/categories",
+          "params": [
+            "locale"
+          ]
+        },
+        "categoryDetail": {
+          "method": "GET",
+          "path": "/categories/{id}",
+          "params": [
+            "locale",
+            "p",
+            "limit"
+          ]
+        },
+        "hot": {
+          "method": "GET",
+          "path": "/content/hot",
+          "params": [
+            "locale"
+          ]
+        },
+        "latest": {
+          "method": "GET",
+          "path": "/content/latest",
+          "params": [
+            "locale",
+            "p"
+          ]
+        },
+        "trending": {
+          "method": "GET",
+          "path": "/content/trending",
+          "params": [
+            "locale"
+          ]
+        },
+        "recommended": {
+          "method": "GET",
+          "path": "/content/recommended",
+          "params": [
+            "locale"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "keyword",
+            "locale"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/show/{id}",
+          "params": [
+            "locale"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/show/{id}/episodes",
+          "params": [
+            "locale"
+          ]
+        },
+        "watch": {
+          "method": "GET",
+          "path": "/watch/{id}/{ep}",
+          "params": [
+            "locale"
+          ]
+        }
+      }
+    },
+    "microdrama": {
+      "name": "MicroDrama",
+      "base": "/v1/microdrama/api/microdrama",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "list": {
+          "method": "GET",
+          "path": "/list",
+          "params": [
+            "lang",
+            "page",
+            "limit"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "play": {
+          "method": "GET",
+          "path": "/play/{id}/{ep}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "melolo": {
+      "name": "Melolo",
+      "base": "/v1/melolo/api",
+      "endpoints": {
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "lang",
+            "offset"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "video": {
+          "method": "GET",
+          "path": "/video",
+          "params": [
+            "id",
+            "ep"
+          ]
+        }
+      }
+    },
+    "shortwave": {
+      "name": "ShortWave",
+      "base": "/v1/shortwave/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "page",
+            "lang"
+          ]
+        },
+        "all": {
+          "method": "GET",
+          "path": "/all",
+          "params": [
+            "page",
+            "size",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/drama/{id}/episodes",
+          "params": [
+            "lang"
+          ]
+        },
+        "unlock": {
+          "method": "GET",
+          "path": "/unlock",
+          "params": [
+            "drama_id",
+            "chapter_id",
+            "lang"
+          ]
+        }
+      }
+    },
+    "cubetv": {
+      "name": "CubeTV",
+      "base": "/v1/cubetv/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/language"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "lang",
+            "page"
+          ]
+        },
+        "module": {
+          "method": "GET",
+          "path": "/module",
+          "params": [
+            "lang",
+            "moduleid",
+            "page"
+          ]
+        },
+        "anime": {
+          "method": "GET",
+          "path": "/anime",
+          "params": [
+            "lang",
+            "moduleid",
+            "page"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q",
+            "page"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/episodes/{id}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "pinedrama": {
+      "name": "PineDrama",
+      "base": "/v1/pinedrama",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/language"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "scene",
+            "count",
+            "page"
+          ]
+        },
+        "category": {
+          "method": "GET",
+          "path": "/category",
+          "params": [
+            "id",
+            "count",
+            "page",
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "count",
+            "page",
+            "lang"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail",
+          "params": [
+            "id",
+            "lang"
+          ]
+        },
+        "episode": {
+          "method": "GET",
+          "path": "/episode",
+          "params": [
+            "id",
+            "ep",
+            "lang"
+          ]
+        }
+      }
+    },
+    "raptdrama": {
+      "name": "RaptDrama",
+      "base": "/v1/raptdrama/api/public",
+      "endpoints": {
+        "browse": {
+          "method": "GET",
+          "path": "/browse",
+          "params": [
+            "page",
+            "limit"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "page"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/detail/{id}"
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/episodes/{id}"
+        }
+      }
+    },
+    "goodshort": {
+      "name": "GoodShort",
+      "base": "/v1/goodshort",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "home": {
+          "method": "GET",
+          "path": "/home",
+          "params": [
+            "lang",
+            "channel",
+            "page",
+            "size"
+          ]
+        },
+        "nav": {
+          "method": "GET",
+          "path": "/nav",
+          "params": [
+            "lang"
+          ]
+        },
+        "hot": {
+          "method": "GET",
+          "path": "/hot",
+          "params": [
+            "lang"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "lang",
+            "q",
+            "page",
+            "size"
+          ]
+        },
+        "book": {
+          "method": "GET",
+          "path": "/book/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "chapters": {
+          "method": "GET",
+          "path": "/chapters/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/batchload/{id}",
+          "params": [
+            "lang",
+            "q"
+          ]
+        }
+      }
+    },
+    "joyreels": {
+      "name": "JoyReels",
+      "base": "/v1/joyreels",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "browse": {
+          "method": "GET",
+          "path": "/dramas/browse",
+          "params": [
+            "page",
+            "per_page",
+            "lang"
+          ]
+        },
+        "dramas": {
+          "method": "GET",
+          "path": "/dramas",
+          "params": [
+            "lang",
+            "channel"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "q",
+            "lang",
+            "page"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "episodes": {
+          "method": "GET",
+          "path": "/drama/{id}/episodes",
+          "params": [
+            "lang"
+          ]
+        },
+        "episode": {
+          "method": "GET",
+          "path": "/drama/{id}/episode/{ep}",
+          "params": [
+            "lang"
+          ]
+        }
+      }
+    },
+    "vigloo": {
+      "name": "Vigloo",
+      "base": "/v1/vigloo/api",
+      "endpoints": {
+        "languages": {
+          "method": "GET",
+          "path": "/languages"
+        },
+        "filters": {
+          "method": "GET",
+          "path": "/browse/filters",
+          "params": [
+            "lang"
+          ]
+        },
+        "programs": {
+          "method": "GET",
+          "path": "/browse/programs",
+          "params": [
+            "sortType",
+            "limit",
+            "offset",
+            "lang"
+          ]
+        },
+        "rank": {
+          "method": "GET",
+          "path": "/rank",
+          "params": [
+            "lang"
+          ]
+        },
+        "scores": {
+          "method": "GET",
+          "path": "/rank/scores",
+          "params": [
+            "programIds",
+            "metricType",
+            "periodType"
+          ]
+        },
+        "search": {
+          "method": "GET",
+          "path": "/search",
+          "params": [
+            "keyword",
+            "lang",
+            "limit"
+          ]
+        },
+        "detail": {
+          "method": "GET",
+          "path": "/drama/{id}",
+          "params": [
+            "lang"
+          ]
+        },
+        "dramas": {
+          "method": "GET",
+          "path": "/dramas",
+          "params": [
+            "limit",
+            "offset",
+            "lang"
+          ]
+        },
+        "play": {
+          "method": "GET",
+          "path": "/play/{id}/{ep}"
+        },
+        "stats": {
+          "method": "GET",
+          "path": "/stats"
+        }
+      }
+    }
+  }
+}
