@@ -14,16 +14,679 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ad_views: {
+        Row: {
+          ad_id: string
+          completed_at: string | null
+          episode_id: string
+          id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_id: string
+          completed_at?: string | null
+          episode_id: string
+          id?: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          ad_id?: string
+          completed_at?: string | null
+          episode_id?: string
+          id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_views_ad_id_fkey"
+            columns: ["ad_id"]
+            isOneToOne: false
+            referencedRelation: "ads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_views_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ads: {
+        Row: {
+          created_at: string
+          cta_label: string
+          cta_target: string
+          cta_type: string
+          display_seconds: number
+          id: string
+          is_active: boolean
+          media_type: string
+          media_url: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cta_label?: string
+          cta_target: string
+          cta_type: string
+          display_seconds?: number
+          id?: string
+          is_active?: boolean
+          media_type: string
+          media_url: string
+          title?: string
+        }
+        Update: {
+          created_at?: string
+          cta_label?: string
+          cta_target?: string
+          cta_type?: string
+          display_seconds?: number
+          id?: string
+          is_active?: boolean
+          media_type?: string
+          media_url?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      apishort_health: {
+        Row: {
+          http_status: number | null
+          limit_count: number | null
+          observed_at: string
+          remaining_count: number | null
+          reset_at: string | null
+          scope_id: string
+          status: string
+          used_count: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          http_status?: number | null
+          limit_count?: number | null
+          observed_at?: string
+          remaining_count?: number | null
+          reset_at?: string | null
+          scope_id: string
+          status: string
+          used_count?: number | null
+        }
+        Update: {
+          http_status?: number | null
+          limit_count?: number | null
+          observed_at?: string
+          remaining_count?: number | null
+          reset_at?: string | null
+          scope_id?: string
+          status?: string
+          used_count?: number | null
+        }
+        Relationships: []
+      }
+      app_settings: {
+        Row: {
+          api_visible: boolean
+          app_name: string
+          auto_clean_seconds: number
+          episode_cost: number
+          google_auth_enabled: boolean
+          id: number
+          logo_url: string
+          manual_visible: boolean
+          vip_price_label: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_visible?: boolean
+          app_name?: string
+          auto_clean_seconds?: number
+          episode_cost?: number
+          google_auth_enabled?: boolean
+          id?: number
+          logo_url?: string
+          manual_visible?: boolean
+          vip_price_label?: string
+        }
+        Update: {
+          api_visible?: boolean
+          app_name?: string
+          auto_clean_seconds?: number
+          episode_cost?: number
+          google_auth_enabled?: boolean
+          id?: number
+          logo_url?: string
+          manual_visible?: boolean
+          vip_price_label?: string
+        }
+        Relationships: []
+      }
+      episode_comments: {
+        Row: {
+          author: string
+          body: string
+          created_at: string
+          episode_id: string
+          id: string
+          is_default: boolean
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string
+          body: string
+          created_at?: string
+          episode_id: string
+          id?: string
+          is_default?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          author?: string
+          body?: string
+          created_at?: string
+          episode_id?: string
+          id?: string
+          is_default?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_comments_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      episode_likes: {
+        Row: {
+          created_at: string
+          episode_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          episode_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          episode_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_likes_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      episode_unlocks: {
+        Row: {
+          episode_id: string
+          method: string
+          unlocked_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          episode_id: string
+          method?: string
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          episode_id?: string
+          method?: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_unlocks_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      episodes: {
+        Row: {
+          base_likes: number
+          created_at: string
+          download_enabled: boolean
+          id: string
+          is_free: boolean
+          number: number
+          season_id: string | null
+          series_id: string
+          title: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_likes?: number
+          created_at?: string
+          download_enabled?: boolean
+          id?: string
+          is_free?: boolean
+          number: number
+          season_id?: string | null
+          series_id: string
+          title?: string
+          video_url?: string
+        }
+        Update: {
+          base_likes?: number
+          created_at?: string
+          download_enabled?: boolean
+          id?: string
+          is_free?: boolean
+          number?: number
+          season_id?: string | null
+          series_id?: string
+          title?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          benefits: string
+          cta_label: string
+          days: number
+          description: string
+          id: string
+          is_active: boolean
+          name: string
+          payment_url: string
+          price_label: string
+          scope: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          benefits?: string
+          cta_label?: string
+          days: number
+          description?: string
+          id: string
+          is_active?: boolean
+          name: string
+          payment_url?: string
+          price_label?: string
+          scope: string
+          sort_order?: number
+        }
+        Update: {
+          benefits?: string
+          cta_label?: string
+          days?: number
+          description?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          payment_url?: string
+          price_label?: string
+          scope?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          coins: number
+          created_at: string
+          display_name: string | null
+          id: string
+          referral_code: string
+          referred_by: string | null
+          vip_afro_until: string | null
+          vip_general_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          created_at?: string
+          display_name?: string | null
+          id: string
+          referral_code: string
+          referred_by?: string | null
+          vip_afro_until?: string | null
+          vip_general_until?: string | null
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          referral_code?: string
+          referred_by?: string | null
+          vip_afro_until?: string | null
+          vip_general_until?: string | null
+        }
+        Relationships: []
+      }
+      referral_settings: {
+        Row: {
+          coins_enabled: boolean
+          coins_per_invite: number
+          id: number
+          vip_enabled: boolean
+          vip_plan_id: string
+          vip_threshold: number
+        }
+        ComputedFields: never
+        Insert: {
+          coins_enabled?: boolean
+          coins_per_invite?: number
+          id?: number
+          vip_enabled?: boolean
+          vip_plan_id?: string
+          vip_threshold?: number
+        }
+        Update: {
+          coins_enabled?: boolean
+          coins_per_invite?: number
+          id?: number
+          vip_enabled?: boolean
+          vip_plan_id?: string
+          vip_threshold?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_settings_vip_plan_id_fkey"
+            columns: ["vip_plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
+      seasons: {
+        Row: {
+          id: string
+          number: number
+          series_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          number: number
+          series_id: string
+          title?: string
+        }
+        Update: {
+          id?: string
+          number?: number
+          series_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasons_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      series: {
+        Row: {
+          ad_unlock_limit: number | null
+          category: string
+          created_at: string
+          download_enabled: boolean
+          episode_count: number
+          external_id: string | null
+          has_seasons: boolean
+          id: string
+          is_published: boolean
+          points_unlock_limit: number | null
+          poster_url: string
+          provider: string | null
+          source: string
+          synopsis: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_unlock_limit?: number | null
+          category?: string
+          created_at?: string
+          download_enabled?: boolean
+          episode_count?: number
+          external_id?: string | null
+          has_seasons?: boolean
+          id?: string
+          is_published?: boolean
+          points_unlock_limit?: number | null
+          poster_url?: string
+          provider?: string | null
+          source: string
+          synopsis?: string
+          title: string
+        }
+        Update: {
+          ad_unlock_limit?: number | null
+          category?: string
+          created_at?: string
+          download_enabled?: boolean
+          episode_count?: number
+          external_id?: string | null
+          has_seasons?: boolean
+          id?: string
+          is_published?: boolean
+          points_unlock_limit?: number | null
+          poster_url?: string
+          provider?: string | null
+          source?: string
+          synopsis?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vip_subscriptions: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          plan_id: string
+          source: string
+          starts_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          plan_id: string
+          source?: string
+          starts_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          plan_id?: string
+          source?: string
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vip_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_episode_comment: {
+        Args: { _body: string; _episode_id: string }
+        Returns: string
+      }
+      admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      admin_find_users: {
+        Args: { _q: string }
+        Returns: {
+          display_name: string
+          email: string
+          id: string
+          referral_code: string
+        }[]
+      }
+      admin_list_admins: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          email: string
+          id: string
+        }[]
+      }
+      admin_set_admin: {
+        Args: { _is_admin: boolean; _user_id: string }
+        Returns: boolean
+      }
+      admin_unlock_episodes: {
+        Args: { _count: number; _series_id: string; _user_id: string }
+        Returns: number
+      }
+      apply_referral: { Args: { _code: string }; Returns: boolean }
+      claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      complete_ad_unlock: { Args: { _view_id: string }; Returns: boolean }
+      delete_series: { Args: { _series_id: string }; Returns: undefined }
+      episode_access: { Args: { _episode_id: string }; Returns: boolean }
+      episode_social: { Args: { _episode_id: string }; Returns: Json }
+      grant_plan: { Args: { _plan_id: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      import_apishort_series: {
+        Args: { _episodes: Json; _series: Json }
+        Returns: string
+      }
+      series_unlock_status: { Args: { _series_id: string }; Returns: Json }
+      series_visible: { Args: { _series_id: string }; Returns: boolean }
+      start_ad_unlock: {
+        Args: { _episode_id: string }
+        Returns: {
+          ad_id: string
+          cta_label: string
+          cta_target: string
+          cta_type: string
+          display_seconds: number
+          media_type: string
+          media_url: string
+          title: string
+          view_id: string
+        }[]
+      }
+      toggle_episode_like: { Args: { _episode_id: string }; Returns: boolean }
+      unlock_episode: { Args: { _episode_id: string }; Returns: number }
+      unlock_method_available: {
+        Args: { _episode_id: string; _method: string }
+        Returns: boolean
+      }
+      watch_episodes: {
+        Args: { _series_id: string }
+        Returns: {
+          download_enabled: boolean
+          id: string
+          is_free: boolean
+          number: number
+          season_id: string
+          title: string
+          video_url: string
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +813,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
