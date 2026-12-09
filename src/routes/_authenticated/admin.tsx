@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Library, Megaphone, Coins, Gift, PencilLine, Settings, ShieldCheck, SlidersHorizontal, Zap } from "lucide-react";
+import { Library, Megaphone, Coins, Gift, PencilLine, Settings, ShieldCheck, SlidersHorizontal, Zap, Target } from "lucide-react";
 import { AdminsTab } from "@/components/admin/AdminsTab";
 import { GoogleSignInSetting, VipPriceSetting } from "@/components/admin/ExtraSettings";
 import { AdsTab } from "@/components/admin/AdsTab";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { CatalogueTab } from "@/components/admin/CatalogueTab";
 import { AppSettingsTab } from "@/components/admin/AppSettingsTab";
 import { ReferralTab } from "@/components/admin/ReferralTab";
+import { MetaPixelTab } from "@/components/admin/MetaPixelTab";
 
 // Hidden console: no public link points here; reach it by typing /admin.
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type Tab = "api" | "manual" | "plans" | "referral" | "catalogue" | "settings" | "ads" | "admins";
+type Tab = "api" | "manual" | "plans" | "referral" | "catalogue" | "settings" | "ads" | "admins" | "pixels";
 const TABS: { id: Tab; label: string; icon: typeof Zap }[] = [
   { id: "catalogue", label: "Catalogue", icon: Library },
   { id: "api", label: "Import APIShort", icon: Zap },
@@ -42,6 +43,7 @@ const TABS: { id: Tab; label: string; icon: typeof Zap }[] = [
   { id: "plans", label: "Tarifs & Plans", icon: Coins },
   { id: "referral", label: "Points & Parrainage", icon: Gift },
   { id: "ads", label: "Publicités", icon: Megaphone },
+  { id: "pixels", label: "Pixels Set", icon: Target },
   { id: "settings", label: "Nom, Logo, Lecteur, Connexion", icon: SlidersHorizontal },
   { id: "admins", label: "Administrateurs", icon: ShieldCheck },
 ];
@@ -122,6 +124,7 @@ function AdminPage() {
               {tab === "manual" && <ManualAddTab />}
               {tab === "plans" && <PlansTab />}
               {tab === "referral" && <ReferralTab />}
+              {tab === "pixels" && <MetaPixelTab />}
             </div>
           </>
         )}

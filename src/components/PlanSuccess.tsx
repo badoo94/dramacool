@@ -5,10 +5,30 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { VIP_ACTIVATED_MESSAGE } from '@/lib/vip-reminder';
+import { useServerFn } from '@tanstack/react-start';
+import { getPublicPixel, trackSuccessConversion } from '@/lib/meta.functions';
+import { initPixel, priceValue, readCookie, track } from '@/lib/meta-pixel';
+
+/** Landing on a success page counts as the configured Meta event (Purchase by default), sent by Pixel and CAPI with one eventID. */
+function useMetaConversion(planId:string){
+ const loadPixel=useServerFn(getPublicPixel);const sendCapi=useServerFn(trackSuccessConversion);const sent=useRef(false);
+ useEffect(()=>{if(sent.current)return;sent.current=true;void (async()=>{try{
+  const [{pixelId,eventName},{data:plan}]=await Promise.all([loadPixel(),supabase.from('plans').select('price_label').eq('id',planId).maybeSingle()]);
+  if(!pixelId)return;
+  const value=priceValue(plan?.price_label??'');const eventId=crypto.randomUUID();
+  initPixel(pixelId);track(eventName,{value,currency:'XOF',content_ids:[planId],content_type:'product'},eventId);
+  const fbclid=new URLSearchParams(window.location.search).get('fbclid');
+  const fbc=readCookie('_fbc')||(fbclid?`fb.1.${Date.now()}.${fbclid}`:undefined);
+  await sendCapi({data:{eventId,sourceUrl:window.location.href,value,currency:'XOF',planId,fbp:readCookie('_fbp'),fbc}});
+ }catch(e){console.error(e);}})();
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[planId]);
+}
 
 /** Landing page the payment site returns to: it activates the matching plan for the signed-in user. */
 export function PlanSuccess({planId,label}:{planId:string;label:string}) {
  const {refreshProfile}=useAuth();
+ useMetaConversion(planId);
  const [status,setStatus]=useState<'pending'|'done'|'error'>('pending');
  const [until,setUntil]=useState<string|null>(null);
  const started=useRef(false);

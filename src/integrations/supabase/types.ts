@@ -322,6 +322,40 @@ export type Database = {
           },
         ]
       }
+      meta_settings: {
+        Row: {
+          access_token: string
+          ad_account_name: string
+          event_name: string
+          id: number
+          pixel_id: string
+          test_code: string
+          test_mode: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          ad_account_name?: string
+          event_name?: string
+          id?: number
+          pixel_id?: string
+          test_code?: string
+          test_mode?: boolean
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          ad_account_name?: string
+          event_name?: string
+          id?: number
+          pixel_id?: string
+          test_code?: string
+          test_mode?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           benefits: string
