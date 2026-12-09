@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Activity, ChevronDown, Cloud, KeyRound, RefreshCw, Send } from 'lucide-react';
+import { Activity, CheckCircle2, ChevronDown, Cloud, Eye, EyeOff, KeyRound, RefreshCw, Send } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PROVIDERS, APISHORT_BASE_URL, endpointFields, endpointUrlPath, listingEndpointKeys, trendingEndpointKey, type ApiSeriesCard } from '@/lib/apishort';
@@ -32,6 +33,13 @@ export function ApiImportTab() {
   const [checking, setChecking] = useState(false);
   const [importing, setImporting] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const [openSeries, setOpenSeries] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+  const existing = useQuery({ queryKey: ['admin-api-existing', providerId], queryFn: async () => {
+    const { data, error } = await supabase.from('series').select('id,external_id,is_published').eq('provider', providerId);
+    if (error) throw error;
+    return new Map(data.map(r => [String(r.external_id), r]));
+  } });
   const browse = useServerFn(apishortBrowse);
   const doImport = useServerFn(apishortImport);
   const getStatus = useServerFn(apishortKeyStatus);
@@ -43,6 +51,14 @@ export function ApiImportTab() {
     const k = window.localStorage.getItem(ADMIN_KEY_STORAGE) ?? '';
     setKeyInput(k); setSavedKey(k); setReady(true);
   }, []);
+  async function toggleHome(id: string, value: boolean) {
+    setToggling(id);
+    const { error } = await supabase.from('series').update({ is_published: value }).eq('id', id);
+    setToggling(null);
+    if (error) { toast.error(error.message); return; }
+    await Promise.all(['admin-api-existing', 'admin-catalogue', 'cloud-catalog', 'cloud-search', 'db-series'].map(k => queryClient.invalidateQueries({ queryKey: [k] })));
+    toast.success(value ? 'Série visible sur l’accueil' : 'Série masquée de l’accueil');
+  }
   const provider = PROVIDERS.find(p => p.id === providerId);
   if (!provider) return null;
   const keyActive = !!savedKey || !!status.data?.serverKey;
@@ -76,7 +92,7 @@ export function ApiImportTab() {
     try {
       const res = await doImport({ data: { provider: providerId, lang: resultLang, category, ...keyData,
         series: { externalId: s.externalId, title: s.title, poster: s.poster, synopsis: s.synopsis, episodeCount: s.episodeCount } } });
-      await Promise.all(['cloud-catalog', 'cloud-search', 'db-series', 'series-structure', 'dramabox-detail', 'dramabox-episodes'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+      await Promise.all(['admin-api-existing', 'admin-catalogue', 'cloud-catalog', 'cloud-search', 'db-series', 'series-structure', 'dramabox-detail', 'dramabox-episodes'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
       toast.success(`« ${s.title} » publiée dans Lovable Cloud (${res.episodes} épisodes${res.skipped ? `, ${res.skipped} ignorés sans vidéo` : ''})`);
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Import impossible'); }
     finally { setImporting(null); await status.refetch(); }
@@ -171,11 +187,31 @@ export function ApiImportTab() {
       <section ref={resultsRef} className="scroll-mt-4">
         <h3 className="mb-2 text-sm font-bold text-muted-foreground">Séries disponibles : {loading ? 'chargement…' : items.length} {endpoint && <span className="break-all text-[10px]">({endpoint})</span>}</h3>
         <div className="space-y-2.5">
-          {items.map(s => <div key={s.externalId} className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-3">
+          {items.map(s => { const saved = existing.data?.get(s.externalId); const open = openSeries === s.externalId; return <article key={s.externalId} className="overflow-hidden rounded-lg border border-border bg-surface">
+            <div className="flex flex-wrap items-center gap-3 p-3">
             {s.poster ? <img src={s.poster} alt={s.title} loading="lazy" className="h-20 w-14 rounded-md object-cover" /> : <div className="flex h-20 w-14 items-center justify-center rounded-md bg-neon/10 font-bold text-neon">{s.title[0]}</div>}
-            <div className="min-w-0 flex-1"><p className="text-sm font-extrabold break-words">{s.title}</p><p className="text-[11px] text-muted-foreground">{s.episodeCount > 0 ? `${s.episodeCount} épisodes annoncés` : 'Nombre d’épisodes confirmé à l’import'}</p><div className="mt-1 flex flex-wrap gap-1">{s.tags.map(t => <span key={t} className="text-[10px] text-muted-foreground">{t}</span>)}</div></div>
-            <Button size="sm" disabled={busy} onClick={() => void importOne(s)}><Cloud />{importing === s.externalId ? 'Import…' : 'Importer'}</Button>
-          </div>)}
+            <div className="min-w-0 flex-1"><p className="text-sm font-extrabold break-words">{s.title}</p>
+              {saved && <p className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${saved.is_published ? 'bg-neon/15 text-neon' : 'bg-muted text-muted-foreground'}`}><CheckCircle2 className="h-3 w-3" />{saved.is_published ? 'Déjà sur l’accueil' : 'Déjà importée (masquée)'}</p>}
+              <p className="text-[11px] text-muted-foreground">{s.episodeCount > 0 ? `${s.episodeCount} épisodes annoncés` : 'Nombre d’épisodes confirmé à l’import'}</p></div>
+            <div className="flex flex-col gap-1.5">
+              <Button size="sm" variant={saved ? 'outline' : 'default'} disabled={busy} onClick={() => void importOne(s)}><Cloud />{importing === s.externalId ? 'Import…' : saved ? 'Mettre à jour' : 'Importer'}</Button>
+              {saved && <Button size="sm" variant="ghost" disabled={toggling === saved.id} onClick={() => void toggleHome(saved.id, !saved.is_published)}>{saved.is_published ? <EyeOff /> : <Eye />}{saved.is_published ? 'Masquer de l’accueil' : 'Afficher sur l’accueil'}</Button>}
+            </div>
+            </div>
+            <button type="button" aria-expanded={open} onClick={() => setOpenSeries(open ? null : s.externalId)} className="flex w-full items-center justify-between border-t border-border px-3 py-2 text-xs font-bold text-muted-foreground">Détails et synopsis<ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+            {open && <div className="space-y-2 border-t border-border p-3 text-xs">
+              {s.poster && <img src={s.poster} alt={s.title} loading="lazy" className="mx-auto max-h-72 rounded-md object-contain" />}
+              <p className="font-bold">Synopsis</p>
+              <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{s.synopsis || 'Aucun synopsis fourni par le fournisseur.'}</p>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 pt-1">
+                <dt className="text-muted-foreground">Fournisseur</dt><dd>{provider.name}</dd>
+                <dt className="text-muted-foreground">Identifiant</dt><dd className="break-all font-mono">{s.externalId}</dd>
+                <dt className="text-muted-foreground">Épisodes</dt><dd>{s.episodeCount > 0 ? s.episodeCount : 'Non annoncé'}</dd>
+                <dt className="text-muted-foreground">Genres</dt><dd>{s.tags.length ? s.tags.join(', ') : '—'}</dd>
+                <dt className="text-muted-foreground">Catalogue</dt><dd>{saved ? (saved.is_published ? 'Visible sur l’accueil' : 'Importée, masquée') : 'Pas encore importée'}</dd>
+              </dl>
+            </div>}
+          </article>; })}
         </div>
       </section>
     </div>
