@@ -1,3 +1,4 @@
+import { linkVisitor, recordVisit } from "@/lib/visit-tracking";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -42,8 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const ref = new URLSearchParams(window.location.search).get("ref");
     if (ref && /^[A-Za-z0-9]{4,16}$/.test(ref)) window.localStorage.setItem(REF_STORAGE_KEY, ref);
 
+    const visit = recordVisit();
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
+      if (data.user) void visit.then(linkVisitor);
       setReady(true);
       if (data.user) applyPendingReferral().then(() => qc.invalidateQueries({ queryKey: ["profile"] }));
     });
@@ -53,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void router.invalidate();
       if (event !== "SIGNED_OUT") void qc.invalidateQueries();
       if (event === "SIGNED_IN") {
+        void visit.then(linkVisitor);
         window.setTimeout(() => { void applyPendingReferral().finally(() => qc.invalidateQueries({ queryKey: ["profile"] })); }, 0);
       }
     });

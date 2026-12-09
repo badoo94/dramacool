@@ -64,6 +64,13 @@
       "when": 1796815909515,
       "tag": "0008_create_meta_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796819349598,
+      "tag": "0009_create_funnel_tracking",
+      "breakpoints": true
     }
   ]
 }

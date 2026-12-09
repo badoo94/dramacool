@@ -322,6 +322,68 @@ export type Database = {
           },
         ]
       }
+      funnel_day_archives: {
+        Row: {
+          archived_at: string
+          day: string
+          scope: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          day: string
+          scope: string
+        }
+        Update: {
+          archived_at?: string
+          day?: string
+          scope?: string
+        }
+        Relationships: []
+      }
+      funnel_visits: {
+        Row: {
+          created_at: string
+          id: string
+          path: string
+          premium_at: string | null
+          premium_plan_id: string | null
+          ref_code: string | null
+          referrer_id: string | null
+          signed_up_at: string | null
+          source: string
+          user_id: string | null
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          path?: string
+          premium_at?: string | null
+          premium_plan_id?: string | null
+          ref_code?: string | null
+          referrer_id?: string | null
+          signed_up_at?: string | null
+          source?: string
+          user_id?: string | null
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          path?: string
+          premium_at?: string | null
+          premium_plan_id?: string | null
+          ref_code?: string | null
+          referrer_id?: string | null
+          signed_up_at?: string | null
+          source?: string
+          user_id?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       meta_settings: {
         Row: {
           access_token: string
@@ -675,6 +737,38 @@ export type Database = {
       delete_series: { Args: { _series_id: string }; Returns: undefined }
       episode_access: { Args: { _episode_id: string }; Returns: boolean }
       episode_social: { Args: { _episode_id: string }; Returns: Json }
+      funnel_days: {
+        Args: { _scope: string }
+        Returns: {
+          archived: boolean
+          day: string
+          premium: number
+          signups: number
+          visits: number
+        }[]
+      }
+      funnel_list: {
+        Args: { _day?: string; _offset?: number; _scope: string }
+        Returns: {
+          created_at: string
+          id: string
+          path: string
+          plan_name: string
+          premium_at: string
+          price_label: string
+          ref_code: string
+          signed_up_at: string
+          source: string
+          user_label: string
+          visitor_id: string
+        }[]
+      }
+      funnel_scope_ok: { Args: { _scope: string }; Returns: string }
+      funnel_set_archived: {
+        Args: { _archived: boolean; _day: string; _scope: string }
+        Returns: undefined
+      }
+      funnel_summary: { Args: { _day?: string; _scope: string }; Returns: Json }
       grant_plan: { Args: { _plan_id: string }; Returns: string }
       has_role: {
         Args: {
@@ -686,6 +780,11 @@ export type Database = {
       import_apishort_series: {
         Args: { _episodes: Json; _series: Json }
         Returns: string
+      }
+      link_visitor: { Args: { _visitor: string }; Returns: undefined }
+      record_visit: {
+        Args: { _path: string; _ref: string; _source: string; _visitor: string }
+        Returns: undefined
       }
       series_unlock_status: { Args: { _series_id: string }; Returns: Json }
       series_visible: { Args: { _series_id: string }; Returns: boolean }

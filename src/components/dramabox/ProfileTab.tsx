@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useAppStore } from "@/lib/app-store";
 import { profilePlanStatus } from "@/lib/profile-rules";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { FunnelPanel } from "@/components/analytics/FunnelPanel";
 import { AccountStatus, ReferralPanel } from "./AccountPanels";
 
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -18,7 +21,12 @@ function Expiry({ label, value }: { label: string; value: string }) {
 }
 
 export function ProfileTab() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const isAdmin = useQuery({
+    queryKey: ["admin-role", "profile", user?.id],
+    enabled: !!user,
+    queryFn: async () => (await supabase.rpc("has_role", { _user_id: user!.id, _role: "admin" })).data === true,
+  }).data;
   const { totalCoins } = useAppStore();
   const plan = profilePlanStatus(profile);
 
@@ -81,6 +89,7 @@ export function ProfileTab() {
       </section>
 
       <ReferralPanel />
+      {isAdmin && <section className="space-y-2"><h2 className="text-sm font-extrabold">Analytique de mon lien d'invitation</h2><FunnelPanel scope="ref" /></section>}
 
       <p className="text-center text-[11px] leading-relaxed text-muted-foreground">Vos points et vos accès sont liés à votre compte et restent disponibles sur tous vos appareils.</p>
     </div>
