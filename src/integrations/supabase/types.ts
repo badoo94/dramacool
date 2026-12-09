@@ -270,6 +270,7 @@ export type Database = {
       episodes: {
         Row: {
           base_likes: number
+          comments_enabled: boolean
           created_at: string
           download_enabled: boolean
           id: string
@@ -283,6 +284,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           base_likes?: number
+          comments_enabled?: boolean
           created_at?: string
           download_enabled?: boolean
           id?: string
@@ -295,6 +297,7 @@ export type Database = {
         }
         Update: {
           base_likes?: number
+          comments_enabled?: boolean
           created_at?: string
           download_enabled?: boolean
           id?: string

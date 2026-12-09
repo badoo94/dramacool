@@ -148,6 +148,7 @@ export function DramaPlayerCore({
   const episodeId = drama.seriesId ? (currentEpisode?.chapterId ?? "") : "";
   const social = useQuery({ ...episodeSocialQuery(episodeId), enabled: !!episodeId });
   const comments = social.data?.comments ?? [];
+  const commentsOn = social.data?.commentsEnabled !== false;
   const isLiked = social.data?.liked ?? false;
 
   // The episode's cover announces it for a few seconds, then the video starts.
@@ -551,7 +552,7 @@ export function DramaPlayerCore({
           <span className="text-[10px] font-semibold">{formatCount(social.data?.likes ?? 0)}</span>
         </Button>
 
-        <Button variant="ghost"
+        {commentsOn && <Button variant="ghost"
           type="button"
           onClick={() => setCommentsOpen(true)}
           className="flex flex-col items-center gap-0.5 text-foreground"
@@ -560,7 +561,7 @@ export function DramaPlayerCore({
             <MessageCircle className="h-5 w-5" />
           </span>
           <span className="text-[10px] font-semibold">{comments.length}</span>
-        </Button>
+        </Button>}
 
         <Button variant="ghost"
           type="button"
@@ -699,7 +700,7 @@ export function DramaPlayerCore({
       )}
 
       {/* Comments overlay sheet */}
-      {commentsOpen && (
+      {commentsOpen && commentsOn && (
         <div data-no-swipe className="absolute inset-x-0 bottom-0 z-30 flex max-h-[65%] flex-col rounded-t-2xl border-t border-border bg-surface p-4 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-foreground">

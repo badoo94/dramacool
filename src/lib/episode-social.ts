@@ -11,6 +11,8 @@ export interface EpisodeSocial {
   likes: number;
   liked: boolean;
   comments: EpisodeComment[];
+  /** False when the admin hid comments for this episode. */
+  commentsEnabled?: boolean;
 }
 export const EMPTY_SOCIAL: EpisodeSocial = { likes: 0, liked: false, comments: [] };
 export const COMMENT_MAX_LENGTH = 500;
@@ -108,7 +110,14 @@ export function episodeSocialQuery(episodeId: string) {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("episode_social", { _episode_id: episodeId });
       if (error) throw error;
-      return applyEpisodeDefaults(episodeId, parseSocial(data), parseSocialConfig(data));
+      const social = parseSocial(data);
+      if (commentsDisabled(data)) return { ...social, comments: [], commentsEnabled: false };
+      return applyEpisodeDefaults(episodeId, social, parseSocialConfig(data));
     },
   });
+}
+
+/** Whether the admin turned off comments for this episode. */
+export function commentsDisabled(value: unknown): boolean {
+  return !!value && typeof value === "object" && (value as Record<string, unknown>)["comments_enabled"] === false;
 }

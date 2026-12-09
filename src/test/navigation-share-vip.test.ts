@@ -124,3 +124,13 @@ describe("device back button history", () => {
     expect(historyPlan(3, 0)).toEqual({ push: 0, back: 2 });
   });
 });
+
+import { commentsDisabled as _cd } from "@/lib/episode-social";
+import { describe as _d, expect as _e, it as _i } from "vitest";
+_d("comments toggle", () => {
+  _i("hides comments only when the admin turned them off", () => {
+    _e(_cd({ comments_enabled: false })).toBe(true);
+    _e(_cd({ comments_enabled: true })).toBe(false);
+    _e(_cd(null)).toBe(false);
+  });
+});

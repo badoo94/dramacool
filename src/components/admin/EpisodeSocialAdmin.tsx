@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { COMMENT_MAX_LENGTH } from "@/lib/episode-social";
 
 const field = "h-9 rounded-md border border-border bg-surface px-2 text-xs";
@@ -20,9 +21,9 @@ export function EpisodeSocialAdmin({ seriesId }: { seriesId: string }) {
   const episodes = useQuery({
     queryKey: episodesKey,
     queryFn: async () => {
-      const { data, error } = await supabase.from("episodes").select("id, number, base_likes, seasons(number)").eq("series_id", seriesId).order("number").order("id").range(0, 999);
+      const { data, error } = await supabase.from("episodes").select("id, number, base_likes, comments_enabled, seasons(number)").eq("series_id", seriesId).order("number").order("id").range(0, 999);
       if (error) throw error;
-      return data.map((e) => ({ id: e.id, number: e.number, base_likes: e.base_likes, season: e.seasons?.number ?? 0 })).sort((a, b) => a.season - b.season || a.number - b.number);
+      return data.map((e) => ({ id: e.id, number: e.number, base_likes: e.base_likes, comments_enabled: e.comments_enabled, season: e.seasons?.number ?? 0 })).sort((a, b) => a.season - b.season || a.number - b.number);
     },
   });
   const rows = episodes.data ?? [];
@@ -50,6 +51,12 @@ export function EpisodeSocialAdmin({ seriesId }: { seriesId: string }) {
     await Promise.all([episodesKey, commentsKey, ["episode-social"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
     toast.success(message);
     return true;
+  }
+  async function setComments(on: boolean) {
+    if (!currentId) return;
+    setBusy(true);
+    const { error } = await supabase.from("episodes").update({ comments_enabled: on }).eq("id", currentId);
+    await done(error, on ? "Commentaires visibles dans le lecteur" : "Commentaires masqués dans le lecteur");
   }
   async function saveLikes(all: boolean) {
     const value = Number(likes);
@@ -84,6 +91,10 @@ export function EpisodeSocialAdmin({ seriesId }: { seriesId: string }) {
         <select aria-label="Épisode à régler" value={currentId} onChange={(e) => setSelected(e.target.value)} className={field}>
           {rows.map((e) => <option key={e.id} value={e.id}>{e.season ? `S${e.season} · ` : ""}Épisode {e.number}</option>)}
         </select>
+      </label>
+      <label className="flex items-center justify-between gap-3 text-xs font-bold">
+        Commentaires visibles dans le lecteur
+        <Switch aria-label="Commentaires visibles dans le lecteur" disabled={busy} checked={current.comments_enabled} onCheckedChange={(v) => void setComments(v)} />
       </label>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs">
