@@ -63,15 +63,15 @@ export function unlockLimitsLeft(s: SeriesUnlockStatus | null | undefined): { po
 
 /**
  * How a locked episode opens: VIP or already unlocked plays directly, enough points
- * are spent automatically while the series' points limit allows it, otherwise an ad while
- * the series' ad limit allows it; once both are used up, only the VIP plan remains.
+ * free ad unlocks are used first while the series' ad limit allows it and an ad is active,
+ * then enough points are spent automatically; once both are used up, only the VIP plan remains.
  */
 export function unlockPath(input: { hasAccess: boolean; coins: number; cost: number; pointsLeft?: boolean; adLeft?: boolean }): "open" | "points" | "ad" | "paywall" | "vip" {
   if (input.hasAccess) return "open";
   const pointsLeft = input.pointsLeft ?? true;
   const adLeft = input.adLeft ?? true;
-  if (pointsLeft && input.coins >= input.cost) return "points";
   if (adLeft) return "ad";
+  if (pointsLeft && input.coins >= input.cost) return "points";
   // Points still allowed but balance too low: the plain paywall (earn points or VIP).
   return pointsLeft ? "paywall" : "vip";
 }

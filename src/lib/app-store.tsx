@@ -67,9 +67,9 @@ export function AppStoreProvider({children}:{children:ReactNode}){
  },[qc,vipFor]);
  const unlockEpisodeWithCoins=useCallback(async(bookId:string,episodeIndex:number)=>{
   const seriesId=bookId.replace(/^db-/,'');
-  try{await unlockEpisode({data:{seriesId,episodeIndex}});refreshProfile();await qc.invalidateQueries({queryKey:['series-structure',seriesId]});await qc.invalidateQueries({queryKey:['dramabox-episodes']});toast.success('Épisode débloqué avec vos points');return true;}catch(e){toast.error(e instanceof Error?e.message:'Déblocage impossible');return false;}
+  try{await unlockEpisode({data:{seriesId,episodeIndex}});refreshProfile();await qc.invalidateQueries({queryKey:['series-structure',seriesId]});await qc.invalidateQueries({queryKey:['dramabox-episodes']});toast.success('Épisode débloqué avec vos points',{duration:Infinity,action:{label:'OK',onClick:()=>{}}});return true;}catch(e){toast.error(e instanceof Error?e.message:'Déblocage impossible');return false;}
  },[qc,refreshProfile]);
- // Locked episode: points are spent automatically when the balance allows it; otherwise a random ad (or the plain paywall when no ad exists).
+ // Locked episode: free ad unlocks first (while the series' ad limit allows it), then points automatically, then the paywall.
  const coins=profile?.coins??0;const cost=settings.data?.episode_cost??EPISODE_UNLOCK_COST;const unlocking=useRef(false);
  const requestUnlock=useCallback(async(drama:DramaItem,episodeIndex:number,onUnlocked?:()=>void)=>{
   if(unlocking.current)return;unlocking.current=true;
@@ -80,13 +80,13 @@ export function AppStoreProvider({children}:{children:ReactNode}){
    const raw=st as {points_limit:number;ad_limit:number;points_used:number;ad_used:number}|null;
    const status:SeriesUnlockStatus|null=raw?{pointsLimit:raw.points_limit,adLimit:raw.ad_limit,pointsUsed:raw.points_used,adUsed:raw.ad_used}:null;
    const left=unlockLimitsLeft(status);
-   const path=unlockPath({hasAccess:false,coins,cost,pointsLeft:left.points,adLeft:left.ad});
+   const {count}=left.ad?await supabase.from('ads').select('id',{count:'exact',head:true}).eq('is_active',true):{count:0};
+   const path=unlockPath({hasAccess:false,coins,cost,pointsLeft:left.points,adLeft:left.ad&&!!count});
    const limited={...base,...(left.points?{}:{pointsBlocked:true})};
    if(path==='vip'){setPaywallTarget({...limited,vipOnly:true});return;}
    if(path==='points'){if(await unlockEpisodeWithCoins(drama.bookId,episodeIndex))onUnlocked?.();else setPaywallTarget(limited);return;}
    if(path==='paywall'){setPaywallTarget(limited);return;}
-   const {count}=await supabase.from('ads').select('id',{count:'exact',head:true}).eq('is_active',true);
-   setPaywallTarget(count?{...limited,intro:true}:limited);
+   setPaywallTarget({...limited,intro:true});
   }finally{unlocking.current=false;}
  },[coins,cost,unlockEpisodeWithCoins]);
  const revealAd=useCallback(async()=>{

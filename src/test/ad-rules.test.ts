@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { adCtaHref, adWaitSeconds, normalizeWhatsapp, shouldAutoCleanAd, unlockPath, unlockLimitsLeft } from "@/lib/ad-rules";
 import { autoCleanDelayMs, doubleTapSeekSeconds, seekTarget, swipeEpisodeStep } from "@/lib/player-gestures";
 
-describe("locked episode: points first, ad otherwise", () => {
-  it("shows an ad when the user has no VIP and not enough points", () => {
+describe("locked episode: free ads first, points afterwards", () => {
+  it("uses a free ad while the series still allows one, even with enough points", () => {
     expect(unlockPath({ hasAccess: false, coins: 0, cost: 50 })).toBe("ad");
-    expect(unlockPath({ hasAccess: false, coins: 49, cost: 50 })).toBe("ad");
+    expect(unlockPath({ hasAccess: false, coins: 500, cost: 50, adLeft: true })).toBe("ad");
   });
-  it("spends points automatically, without an ad, when the user can afford the episode", () => {
-    expect(unlockPath({ hasAccess: false, coins: 50, cost: 50 })).toBe("points");
+  it("spends points automatically once free ads are used up", () => {
+    expect(unlockPath({ hasAccess: false, coins: 50, cost: 50, adLeft: false })).toBe("points");
+  });
+  it("shows the paywall when ads are used up and points are too low", () => {
+    expect(unlockPath({ hasAccess: false, coins: 49, cost: 50, adLeft: false })).toBe("paywall");
   });
   it("never shows an ad to a VIP or for an episode already unlocked", () => {
     expect(unlockPath({ hasAccess: true, coins: 0, cost: 50 })).toBe("open");
