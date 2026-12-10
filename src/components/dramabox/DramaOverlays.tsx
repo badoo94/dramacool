@@ -1,6 +1,8 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { PricingGrid } from "@/components/PricingGrid";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -23,12 +25,29 @@ import type { DramaItem } from "@/lib/dramabox.types";
 import { DramaPlayerCore } from "./DramaPlayerCore";
 
 export function DramaOverlays() {
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const { profile } = useAuth();
+  const vipKey = `${profile?.vip_afro_until ?? ""}|${profile?.vip_general_until ?? ""}`;
+  const firstKey = useRef(vipKey);
+  useEffect(() => {
+    if (vipKey !== firstKey.current) {
+      firstKey.current = vipKey;
+      setPricingOpen(false);
+    }
+  }, [vipKey]);
   return (
     <>
       <DramaDetailDrawer />
       <VideoPlayerModal />
       <EpisodeDrawer />
-      <PaywallModal />
+      <PaywallModal onVip={() => setPricingOpen(true)} />
+      <Dialog open={pricingOpen} onOpenChange={setPricingOpen}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogTitle className="text-2xl font-extrabold">Abonnements VIP</DialogTitle>
+          <DialogDescription>Choisissez votre formule, la vidéo reste en pause derrière.</DialogDescription>
+          <PricingGrid />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -360,8 +379,7 @@ function EpisodeDrawer() {
   );
 }
 
-function PaywallModal() {
-  const navigate = useNavigate();
+function PaywallModal({ onVip }: { onVip: () => void }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [adClean, setAdClean] = useState(false);
@@ -413,8 +431,7 @@ function PaywallModal() {
 
   function handleVipUnlock() {
     closePaywall();
-    closePlayer();
-    void navigate({ to: "/tarifs" });
+    onVip();
   }
 
   return (
