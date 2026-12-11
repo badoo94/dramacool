@@ -597,6 +597,7 @@ export type Database = {
           has_seasons: boolean
           id: string
           is_published: boolean
+          language: string | null
           points_unlock_limit: number | null
           poster_url: string
           provider: string | null
@@ -615,6 +616,7 @@ export type Database = {
           has_seasons?: boolean
           id?: string
           is_published?: boolean
+          language?: string | null
           points_unlock_limit?: number | null
           poster_url?: string
           provider?: string | null
@@ -632,6 +634,7 @@ export type Database = {
           has_seasons?: boolean
           id?: string
           is_published?: boolean
+          language?: string | null
           points_unlock_limit?: number | null
           poster_url?: string
           provider?: string | null

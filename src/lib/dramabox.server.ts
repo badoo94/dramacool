@@ -4,7 +4,7 @@ import { catalogItem, filterCatalog } from './catalog';
 import { sourceVisible } from './catalogue-rules';
 import type { DramaCatalogResponse, DramaDetailResponse, DramaEpisodesResponse, DramaItem, DramaSearchResponse } from './dramabox.types';
 type Client = SupabaseClient<Database>;
-const fields = 'id, title, category, synopsis, poster_url, episode_count, has_seasons, source, download_enabled' as const;
+const fields = 'id, title, category, synopsis, poster_url, episode_count, has_seasons, source, download_enabled, language' as const;
 async function publishedItems(client:Client):Promise<DramaItem[]> {
  const {data:settings,error:se}=await client.from('app_settings').select('*').eq('id',1).single();
  if(se || !settings) throw new Error('Réglages indisponibles');

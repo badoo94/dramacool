@@ -68,6 +68,7 @@ export const apishortImport = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => inputSchema.omit({ query: true }).extend({
     category: z.string().max(60).default('Général'),
+    language: z.string().max(40).optional(),
     series: z.object({ externalId: z.string().min(1).max(120), title: z.string().min(1).max(300), poster: z.string().max(2000), synopsis: z.string().max(5000), episodeCount: z.number().int().min(0).max(5000) }),
   }).parse(d))
   .handler(async ({ data, context }) => {
@@ -88,5 +89,26 @@ export const apishortImport = createServerFn({ method: 'POST' })
     if (existing && existing.episode_count > episodes.length) throw new Error(`Import annulé : la série déjà importée compte ${existing.episode_count} épisodes, APIShort n’en fournit que ${episodes.length} avec vidéo`);
     const { data: id, error } = await context.supabase.rpc('import_apishort_series', { _series: { ...data.series, provider: provider.id, category: data.category }, _episodes: episodes.map(e => ({ title: e.title, videoUrl: e.videoUrl })) });
     if (error || !id) throw new Error('Import Cloud impossible ; aucune modification enregistrée');
+    if (data.language) await context.supabase.from('series').update({ language: data.language }).eq('id', id);
     return { id, episodes: episodes.length, skipped: all.length - episodes.length };
+  });
+
+/** First playable episode of a series, for listening in the console before import. Saves nothing. */
+export const apishortPreview = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => inputSchema.omit({ query: true }).extend({ externalId: z.string().min(1).max(120) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const provider = getProvider(data.provider);
+    const epKey = provider && episodesEndpointKey(provider);
+    if (!provider || !epKey) return { error: 'Ce fournisseur ne propose pas d’épisodes' };
+    const values: Record<string, string> = { lang: data.lang, locale: data.lang };
+    for (const p of ['bookId', 'id', 'series_id', 'vid', 'seriesId']) values[p] = data.externalId;
+    try {
+      const raw = await apishortRequest(provider.id, epKey, values, resolveApishortKey(data.apiKey), healthScope(data.apiKey, context.userId), 30000);
+      const all = normalizeEpisodes(raw);
+      const first = all.find(hasVideo);
+      if (!first) return { error: all.length ? `Aucun des ${all.length} épisodes ne contient de vidéo` : 'Aucun épisode retourné' };
+      return { url: first.videoUrl, title: first.title, total: all.filter(hasVideo).length };
+    } catch (e) { return { error: e instanceof Error ? e.message : 'Lecture impossible' }; }
   });
