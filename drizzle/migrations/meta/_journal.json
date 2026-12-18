@@ -85,6 +85,27 @@
       "when": 1796983286713,
       "tag": "0011_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797601373065,
+      "tag": "0012_create_dramaapi_video_refresh",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797601418507,
+      "tag": "0013_configure_video_refresh_delays",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797601463595,
+      "tag": "0014_separate_api_series_sources",
+      "breakpoints": true
     }
   ]
 }

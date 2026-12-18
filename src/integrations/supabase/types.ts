@@ -279,6 +279,8 @@ export type Database = {
           season_id: string | null
           series_id: string
           title: string
+          video_expires_at: string | null
+          video_refreshed_at: string | null
           video_url: string
         }
         ComputedFields: never
@@ -293,6 +295,8 @@ export type Database = {
           season_id?: string | null
           series_id: string
           title?: string
+          video_expires_at?: string | null
+          video_refreshed_at?: string | null
           video_url?: string
         }
         Update: {
@@ -306,6 +310,8 @@ export type Database = {
           season_id?: string | null
           series_id?: string
           title?: string
+          video_expires_at?: string | null
+          video_refreshed_at?: string | null
           video_url?: string
         }
         Relationships: [
@@ -498,6 +504,28 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_refresh_settings: {
+        Row: {
+          api_source: string
+          provider: string
+          refresh_seconds: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_source: string
+          provider: string
+          refresh_seconds?: number
+          updated_at?: string
+        }
+        Update: {
+          api_source?: string
+          provider?: string
+          refresh_seconds?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       referral_settings: {
         Row: {
           coins_enabled: boolean
@@ -663,6 +691,61 @@ export type Database = {
         }
         Relationships: []
       }
+      video_refresh_attempts: {
+        Row: {
+          api_source: string
+          attempted_at: string
+          episode_id: string | null
+          episode_number: number
+          error: string
+          id: string
+          provider: string
+          series_id: string | null
+          series_title: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_source: string
+          attempted_at?: string
+          episode_id?: string | null
+          episode_number: number
+          error?: string
+          id?: string
+          provider?: string
+          series_id?: string | null
+          series_title?: string
+          status: string
+        }
+        Update: {
+          api_source?: string
+          attempted_at?: string
+          episode_id?: string | null
+          episode_number?: number
+          error?: string
+          id?: string
+          provider?: string
+          series_id?: string | null
+          series_title?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_refresh_attempts_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_refresh_attempts_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vip_subscriptions: {
         Row: {
           created_at: string
@@ -787,6 +870,10 @@ export type Database = {
         Args: { _episodes: Json; _series: Json }
         Returns: string
       }
+      import_dramaapi_series: {
+        Args: { _episodes: Json; _series: Json }
+        Returns: string
+      }
       link_visitor: { Args: { _visitor: string }; Returns: undefined }
       record_visit: {
         Args: { _path: string; _ref: string; _source: string; _visitor: string }
@@ -794,6 +881,10 @@ export type Database = {
       }
       series_unlock_status: { Args: { _series_id: string }; Returns: Json }
       series_visible: { Args: { _series_id: string }; Returns: boolean }
+      set_provider_refresh_seconds: {
+        Args: { _api_source: string; _provider: string; _seconds: number }
+        Returns: undefined
+      }
       start_ad_unlock: {
         Args: { _episode_id: string }
         Returns: {

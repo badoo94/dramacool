@@ -51,7 +51,7 @@ export function ApiImportTab() {
     finally { await status.refetch(); }
   }
   const existing = useQuery({ queryKey: ['admin-api-existing', providerId], queryFn: async () => {
-    const { data, error } = await supabase.from('series').select('id,external_id,is_published').eq('provider', providerId);
+    const { data, error } = await supabase.from('series').select('id,external_id,is_published').eq('source', 'apishort').eq('provider', providerId);
     if (error) throw error;
     return new Map(data.map(r => [String(r.external_id), r]));
   } });
