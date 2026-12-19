@@ -28,6 +28,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { getPlayableEpisode } from "@/lib/video-refresh.functions";
 import { getDramaEpisodes, getDownloadUrl } from "@/lib/dramabox.functions";
 import type { DramaItem } from "@/lib/dramabox.types";
 import { useAppStore } from "@/lib/app-store";
@@ -134,13 +136,23 @@ export function DramaPlayerCore({
   const totalCount = episodes.length || drama.chapterCount;
   const unlocked = canWatch(drama, epIndex, freeAt(epIndex));
 
-  const activeVideoUrl = currentEpisode
+  const resolveVideo = useServerFn(getPlayableEpisode);
+  const playback = useQuery({
+    queryKey: ["playable-episode", currentEpisode?.chapterId],
+    enabled: !!drama.seriesId && !!currentEpisode?.chapterId && unlocked && isActive,
+    queryFn: () => resolveVideo({ data: { episodeId: currentEpisode!.chapterId } }),
+    staleTime: 0, retry: false, refetchOnWindowFocus: false,
+  });
+  const storedVideoUrl = currentEpisode
     ? quality === "1080p" && currentEpisode.videoUrl1080
       ? currentEpisode.videoUrl1080
       : quality === "540p" && currentEpisode.videoUrl540
         ? currentEpisode.videoUrl540
         : currentEpisode.videoUrl720 || currentEpisode.videoUrl
     : "";
+
+  const activeVideoUrl = drama.seriesId ? (playback.isFetching ? "" : playback.data?.url ?? storedVideoUrl) : storedVideoUrl;
+  useEffect(() => { if (playback.data?.warning) toast.error(playback.data.warning); }, [playback.data]);
 
   const speed = SPEEDS[speedIdx] ?? 1;
 
@@ -429,6 +441,7 @@ export function DramaPlayerCore({
             className="h-full w-full object-cover opacity-50 blur-[2px]"
           />
         )}
+        {unlocked && playback.isFetching && <div role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 text-sm">Préparation de la vidéo…</div>}
         {intro && (
           <div role="status" aria-label={`Épisode ${epIndex + 1}`} className="absolute inset-0 z-10 flex items-end bg-background">
             <img src={drama.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />

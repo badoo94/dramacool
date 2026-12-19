@@ -85,7 +85,7 @@ export const apishortImport = createServerFn({ method: 'POST' })
     // Keep every episode that has a playable link; the count announced by the listing is not trusted.
     const episodes = all.filter(hasVideo);
     if (!episodes.length) throw new Error(`Import annulé : aucun des ${all.length} épisodes retournés ne contient de vidéo`);
-    const { data: existing } = await context.supabase.from('series').select('episode_count').eq('provider', provider.id).eq('external_id', data.series.externalId).maybeSingle();
+    const { data: existing } = await context.supabase.from('series').select('episode_count').eq('source', 'apishort').eq('provider', provider.id).eq('external_id', data.series.externalId).maybeSingle();
     if (existing && existing.episode_count > episodes.length) throw new Error(`Import annulé : la série déjà importée compte ${existing.episode_count} épisodes, APIShort n’en fournit que ${episodes.length} avec vidéo`);
     const { data: id, error } = await context.supabase.rpc('import_apishort_series', { _series: { ...data.series, provider: provider.id, category: data.category }, _episodes: episodes.map(e => ({ title: e.title, videoUrl: e.videoUrl })) });
     if (error || !id) throw new Error('Import Cloud impossible ; aucune modification enregistrée');

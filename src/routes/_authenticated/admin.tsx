@@ -17,6 +17,8 @@ import { CatalogueTab } from "@/components/admin/CatalogueTab";
 import { AppSettingsTab } from "@/components/admin/AppSettingsTab";
 import { ReferralTab } from "@/components/admin/ReferralTab";
 import { FunnelPanel } from "@/components/analytics/FunnelPanel";
+import { VideoRefreshTab } from "@/components/admin/VideoRefreshTab";
+import { DramaApiImportTab } from "@/components/admin/DramaApiImportTab";
 import { MetaPixelTab } from "@/components/admin/MetaPixelTab";
 
 // Hidden console: no public link points here; reach it by typing /admin.
@@ -36,10 +38,12 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type Tab = "api" | "manual" | "plans" | "referral" | "catalogue" | "settings" | "ads" | "admins" | "pixels" | "traffic";
+type Tab = "dramaapi" | "renewal" | "api" | "manual" | "plans" | "referral" | "catalogue" | "settings" | "ads" | "admins" | "pixels" | "traffic";
 const TABS: { id: Tab; label: string; icon: typeof Zap }[] = [
   { id: "catalogue", label: "Catalogue", icon: Library },
   { id: "api", label: "Import APIShort", icon: Zap },
+  { id: "dramaapi", label: "Import DramaAPI", icon: Zap },
+  { id: "renewal", label: "Renouvellement vidéos", icon: SlidersHorizontal },
   { id: "manual", label: "Ajout Manuel", icon: PencilLine },
   { id: "plans", label: "Tarifs & Plans", icon: Coins },
   { id: "referral", label: "Points & Parrainage", icon: Gift },
@@ -123,6 +127,8 @@ function AdminPage() {
               {tab === "admins" && <AdminsTab />}
               {tab === "ads" && <><VipPriceSetting /><AdsTab /></>}
               {tab === "api" && <ApiImportTab />}
+              {tab === "dramaapi" && <DramaApiImportTab />}
+              {tab === "renewal" && <VideoRefreshTab />}
               {tab === "manual" && <ManualAddTab />}
               {tab === "plans" && <PlansTab />}
               {tab === "referral" && <ReferralTab />}

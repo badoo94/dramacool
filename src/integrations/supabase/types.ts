@@ -906,6 +906,17 @@ export type Database = {
         Args: { _episode_id: string; _method: string }
         Returns: boolean
       }
+      video_renewal_queue: {
+        Args: {
+          _api_source?: string
+          _exclude?: string[]
+          _limit?: number
+          _offset?: number
+          _scope?: string
+          _series_id?: string
+        }
+        Returns: Json
+      }
       watch_episodes: {
         Args: { _series_id: string }
         Returns: {
