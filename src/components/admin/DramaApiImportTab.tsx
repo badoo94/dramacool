@@ -6,17 +6,15 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { DRAMAAPI_BASE_URL, DRAMAAPI_PROVIDERS, type DramaApiCard } from '@/lib/dramaapi';
-import { dramaApiBrowse, dramaApiDetails, dramaApiImport, dramaApiKeyStatus, dramaApiPreview } from '@/lib/dramaapi.functions';
+import { dramaApiBrowse, dramaApiDetails, dramaApiImport, dramaApiKeyStatus, dramaApiPreview, prepareDramaApiImport, resolveDramaApiStreams } from '@/lib/dramaapi.functions';
 import { LANGUAGES, detectLanguage, languageName } from '@/lib/language-detect';
 import { EpisodePreview } from './EpisodePreview';
 
-export const DRAMAAPI_ADMIN_KEY_STORAGE = 'afrodrama_admin_dramaapi_key';
+
 
 export function DramaApiImportTab() {
   const queryClient = useQueryClient();
   const [providerId, setProviderId] = useState('dramabox');
-  const [keyInput, setKeyInput] = useState('');
-  const [savedKey, setSavedKey] = useState('');
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'home' | 'search'>('home');
   const [query, setQuery] = useState('');
@@ -36,14 +34,16 @@ export function DramaApiImportTab() {
   const play = useServerFn(dramaApiPreview);
   const importSeries = useServerFn(dramaApiImport);
   const getStatus = useServerFn(dramaApiKeyStatus);
-  const keyData = savedKey ? { apiKey: savedKey } : {};
+  const keyData = {};
+  const prepareImport = useServerFn(prepareDramaApiImport);
+  const resolveStreams = useServerFn(resolveDramaApiStreams);
+  const prepareMutation = useMutation({ mutationFn: prepareImport });
+  const streamsMutation = useMutation({ mutationFn: resolveStreams });
+  const [importProgress, setImportProgress] = useState(0);
   const providerName = DRAMAAPI_PROVIDERS.find(([id]) => id === providerId)?.[1] ?? providerId;
 
-  useEffect(() => {
-    const key = window.localStorage.getItem(DRAMAAPI_ADMIN_KEY_STORAGE) ?? '';
-    setKeyInput(key); setSavedKey(key); setReady(true);
-  }, []);
-  const status = useQuery({ queryKey: ['dramaapi-key-status', savedKey ? 'local' : 'server'], enabled: ready, queryFn: () => getStatus({ data: keyData }), retry: false });
+  useEffect(() => { setReady(true); }, []);
+  const status = useQuery({ queryKey: ['dramaapi-key-status', 'server'], enabled: ready, queryFn: () => getStatus({ data: {} }), retry: false });
   const existing = useQuery({ queryKey: ['admin-dramaapi-existing', providerId], queryFn: async () => {
     const { data, error } = await supabase.from('series').select('id,external_id,is_published').eq('source', 'dramaapi').eq('provider', providerId);
     if (error) throw error;
@@ -53,8 +53,8 @@ export function DramaApiImportTab() {
   const detailMutation = useMutation({ mutationFn: detail });
   const previewMutation = useMutation({ mutationFn: play });
   const importMutation = useMutation({ mutationFn: importSeries });
-  const busy = browseMutation.isPending || importMutation.isPending;
-  const keyActive = !!savedKey || !!status.data?.serverKey;
+  const busy = browseMutation.isPending || importing !== null;
+  const keyActive = !!status.data?.serverKey;
   const langOf = (series: DramaApiCard) => langOverride[series.externalId] ?? languageName(series.languageCode ?? '') ?? detectLanguage([series.title, series.synopsis, ...series.tags]) ?? languageName(resultLang) ?? '';
 
   async function load(nextPage = page) {
@@ -88,9 +88,20 @@ export function DramaApiImportTab() {
   async function importOne(series: DramaApiCard) {
     setImporting(series.externalId);
     try {
-      const full = details[series.externalId] ?? series;
-      const response = await importMutation.mutateAsync({ data: { provider: providerId, category, ...keyData, ...(langOf(full) ? { language: langOf(full) } : {}),
-        series: { externalId: full.externalId, title: full.title, poster: full.poster, synopsis: full.synopsis, episodeCount: full.episodeCount } } });
+      setImportProgress(0);
+      const prepared = await prepareMutation.mutateAsync({ data: { provider: providerId, externalId: series.externalId } });
+      const full = prepared.series;
+      const playable: { number: number; title: string; videoUrl: string }[] = [];
+      let skipped = 0;
+      for (let index = 0; index < prepared.episodes.length; index += 6) {
+        const streams = await streamsMutation.mutateAsync({ data: { provider: providerId, externalId: series.externalId, episodes: prepared.episodes.slice(index, index + 6) } });
+        playable.push(...streams.filter(item => !!item.videoUrl).map(({ number, title, videoUrl }) => ({ number, title, videoUrl })));
+        skipped += streams.filter(item => !item.videoUrl).length;
+        setImportProgress(Math.min(index + 6, prepared.episodes.length));
+      }
+      if (!playable.length) throw new Error('Aucun épisode lisible ; import annulé');
+      const response = await importMutation.mutateAsync({ data: { provider: providerId, category, ...(langOf(full) ? { language: langOf(full) } : {}),
+        series: { externalId: full.externalId, title: full.title, poster: full.poster, synopsis: full.synopsis, episodeCount: full.episodeCount }, episodes: playable, skipped } });
       await Promise.all(['admin-dramaapi-existing', 'admin-catalogue', 'cloud-catalog', 'cloud-search', 'db-series', 'series-structure', 'dramabox-detail', 'dramabox-episodes', 'video-refresh-dashboard'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
       toast.success(`« ${series.title} » importée (${response.episodes} épisodes${response.skipped ? `, ${response.skipped} ignorés` : ''})`);
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Import impossible'); }
@@ -112,10 +123,9 @@ export function DramaApiImportTab() {
         onClick={() => { setProviderId(id); setItems([]); setPage(1); setPreview(null); }} className={id === providerId ? 'bg-neon text-neon-foreground hover:bg-neon/90' : ''}>{name}</Button>)}</div>
     </section>
     <section className="space-y-3 border-y border-border py-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><h3 className="flex items-center gap-2 text-sm font-extrabold text-neon"><KeyRound className="h-4 w-4" /> Clé DramaAPI</h3><span className="text-xs text-muted-foreground">{savedKey ? 'Clé locale utilisée' : status.data?.serverKey ? 'Clé serveur enregistrée' : 'Clé manquante'}</span></div>
-      <div className="flex gap-2"><input type="password" value={keyInput} onChange={event => setKeyInput(event.target.value)} autoComplete="off" aria-label="Clé DramaAPI" placeholder="Clé DramaAPI" className="h-10 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-xs" />
-        <Button size="sm" onClick={() => { const key = keyInput.trim(); window.localStorage.setItem(DRAMAAPI_ADMIN_KEY_STORAGE, key); setSavedKey(key); void queryClient.invalidateQueries({ queryKey: ['dramaapi-key-status'] }); toast.success(key ? 'Clé sauvegardée sur cet appareil' : 'Clé serveur utilisée'); }}>Sauvegarder</Button></div>
-      <p className="break-all text-[11px] text-muted-foreground">Base : {DRAMAAPI_BASE_URL} · la clé locale reste sur cet appareil ; une clé serveur permet le renouvellement automatique.</p>
+      <h3 className="flex items-center gap-2 text-sm font-extrabold text-neon"><KeyRound className="h-4 w-4" /> Clé serveur DramaAPI</h3>
+      <p className="text-xs text-muted-foreground">{status.data?.serverKey ? 'Clé serveur enregistrée' : 'Clé manquante : ajoutez DRAMAAPI_KEY dans les paramètres du projet → Secrets.'}</p>
+      <p className="break-all text-[11px] text-muted-foreground">Base : {DRAMAAPI_BASE_URL} · clé jamais affichée dans le navigateur.</p>
     </section>
     <section className="space-y-3 rounded-lg border border-border bg-surface p-3">
       <div className="flex gap-2"><Button size="sm" variant={mode === 'home' ? 'default' : 'outline'} onClick={() => setMode('home')}>Catalogue</Button><Button size="sm" variant={mode === 'search' ? 'default' : 'outline'} onClick={() => setMode('search')}><Search /> Recherche</Button></div>
@@ -138,7 +148,7 @@ export function DramaApiImportTab() {
             <div className="min-w-0 flex-1"><p className="break-words text-sm font-extrabold">{full.title}</p>{saved && <p className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${saved.is_published ? 'bg-neon/15 text-neon' : 'bg-muted text-muted-foreground'}`}><CheckCircle2 className="h-3 w-3" />{saved.is_published ? 'Déjà sur l’accueil' : 'Déjà importée (masquée)'}</p>}
               <label className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">Langue<select value={langOf(full)} onChange={event => setLangOverride(previous => ({ ...previous, [series.externalId]: event.target.value }))} aria-label={`Langue — ${full.title}`} className="rounded border border-border bg-background px-1 py-0.5 text-[11px] font-bold text-foreground"><option value="">Non détectée</option>{LANGUAGES.map(language => <option key={language}>{language}</option>)}</select></label>
               <p className="text-[11px] text-muted-foreground">{full.episodeCount} épisodes annoncés</p></div>
-            <div className="flex flex-col gap-1.5"><Button size="sm" variant={saved ? 'outline' : 'default'} disabled={busy} onClick={() => void importOne(full)}><Cloud />{importing === series.externalId ? 'Import…' : saved ? 'Mettre à jour' : 'Importer'}</Button>
+            <div className="flex flex-col gap-1.5"><Button size="sm" variant={saved ? 'outline' : 'default'} disabled={busy} onClick={() => void importOne(full)}><Cloud />{importing === series.externalId ? `Import… ${importProgress}` : saved ? 'Mettre à jour' : 'Importer'}</Button>
               <Button size="sm" variant="secondary" disabled={busy || preview?.loading} onClick={() => void playFirst(full)}>{preview?.id === series.externalId && !preview.loading ? <X /> : <Play />}{preview?.id === series.externalId ? (preview.loading ? 'Chargement…' : 'Fermer') : 'Écouter l’épisode 1'}</Button>
               {saved && <Button size="sm" variant="ghost" disabled={toggling === saved.id} onClick={() => void toggleHome(saved.id, !saved.is_published)}>{saved.is_published ? <EyeOff /> : <Eye />}{saved.is_published ? 'Masquer de l’accueil' : 'Afficher sur l’accueil'}</Button>}</div>
           </div>

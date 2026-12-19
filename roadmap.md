@@ -13,5 +13,5 @@
 
 ## En attente externe
 - [ ] Activation automatique après paiement : attend le choix du service et sa confirmation sécurisée.
-- [ ] Clés serveur DRAMAAPI_KEY et APISHORT_KEY : nécessaires aux imports et renouvellements sans clé locale d’administrateur.
+- [ ] Clé serveur DRAMAAPI_KEY choisie par le propriétaire ; formulaire sécurisé non complété. APISHORT_KEY également nécessaire au renouvellement sans clé locale.
 - [ ] Données de l’ancienne application : attendent les exports du propriétaire.

@@ -879,6 +879,10 @@ export type Database = {
         Args: { _path: string; _ref: string; _source: string; _visitor: string }
         Returns: undefined
       }
+      save_imported_api_series: {
+        Args: { _episodes: Json; _series: Json; _source: string }
+        Returns: string
+      }
       series_unlock_status: { Args: { _series_id: string }; Returns: Json }
       series_visible: { Args: { _series_id: string }; Returns: boolean }
       set_provider_refresh_seconds: {

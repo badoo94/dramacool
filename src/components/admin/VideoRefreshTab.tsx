@@ -9,7 +9,6 @@ import { DRAMAAPI_PROVIDERS } from '@/lib/dramaapi';
 import { defaultRefreshSeconds } from '@/lib/video-refresh';
 import { getVideoRefreshDashboard, refreshVideos, saveProviderRefresh } from '@/lib/video-refresh.functions';
 import { ADMIN_KEY_STORAGE } from './ApiImportTab';
-import { DRAMAAPI_ADMIN_KEY_STORAGE } from './DramaApiImportTab';
 
 type Action = { scope?: 'expired' | 'failed'; seriesId?: string; episodeId?: string };
 export function VideoRefreshTab() {
@@ -27,8 +26,7 @@ export function VideoRefreshTab() {
   const cancel = useState(() => ({ current: false }))[0];
   useEffect(() => {
     const apishortKey = window.localStorage.getItem(ADMIN_KEY_STORAGE);
-    const dramaApiKey = window.localStorage.getItem(DRAMAAPI_ADMIN_KEY_STORAGE);
-    setKeys({ ...(apishortKey ? { apishortKey } : {}), ...(dramaApiKey ? { dramaApiKey } : {}) });
+    setKeys({ ...(apishortKey ? { apishortKey } : {}) });
     return () => { cancel.current = true; };
   }, [cancel]);
   const dashboard = useQuery({ queryKey: ['video-refresh-dashboard', offset, historyOffset], queryFn: () => read({ data: { offset, historyOffset } }), retry: false });
