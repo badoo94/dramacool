@@ -1,0 +1,5 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
+import { PricingGrid } from '@/components/PricingGrid';
+import { Button } from '@/components/ui/button';
+export const Route=createFileRoute('/_authenticated/tarifs')({head:()=>({meta:[{title:'Abonnements VIP — Afro Drama Hub'},{name:'description',content:'Formules VIP Afro Drama et Général, à la semaine ou au mois.'},{property:'og:title',content:'Abonnements VIP — Afro Drama Hub'},{property:'og:description',content:'Choisissez votre accès VIP Afro Drama ou Général.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),component:()=> <main className="mx-auto min-h-dvh max-w-4xl px-4 py-6"><Button asChild variant="ghost"><Link to="/"><ArrowLeft/>Retour aux séries</Link></Button><header className="py-8"><p className="text-sm font-bold text-primary">Afro Drama Hub</p><h1 className="mt-2 text-3xl font-extrabold">Abonnements VIP</h1></header><PricingGrid/></main>});

@@ -1,0 +1,1 @@
+alter table public.series add column if not exists language text check (language is null or char_length(language) <= 40);
