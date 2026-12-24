@@ -15,6 +15,13 @@
       "when": 1798059525274,
       "tag": "0001_api_keys_and_series_refresh_model",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798103424218,
+      "tag": "0002_remove_custom_cron_sync",
+      "breakpoints": true
     }
   ]
 }

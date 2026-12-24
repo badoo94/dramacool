@@ -1121,10 +1121,6 @@ export type Database = {
           view_id: string
         }[]
       }
-      sync_auto_refresh_cron: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
       toggle_episode_like: { Args: { _episode_id: string }; Returns: boolean }
       unlock_episode: { Args: { _episode_id: string }; Returns: number }
       unlock_method_available: {
