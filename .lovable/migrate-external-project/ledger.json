@@ -1,14 +1,14 @@
 [
  {
   "capability": "code",
-  "source": "github badoo94/dramaville (TanStack Start)",
+  "source": "github badoo94/dramacool (TanStack Start)",
   "outcome": "migrate",
   "status": "verified",
   "next_action": ""
  },
  {
   "capability": "schema",
-  "source": "drizzle/migrations 0000-0003",
+  "source": "drizzle/migrations 0000-0016 of the source, applied as one migration",
   "outcome": "migrate",
   "status": "verified",
   "next_action": ""
@@ -18,11 +18,11 @@
   "source": "source Cloud database (no export in repo)",
   "outcome": "migrate",
   "status": "pending",
-  "next_action": "user provides CSV/JSON exports of series, seasons, episodes, plans, settings"
+  "next_action": "user provides CSV/JSON exports of series, seasons, episodes, plans, settings, ads"
  },
  {
   "capability": "auth identities",
-  "source": "source Cloud auth users",
+  "source": "source Cloud auth users (no export in repo)",
   "outcome": "migrate",
   "status": "pending",
   "next_action": "user provides user export (id, email)"
@@ -32,48 +32,69 @@
   "source": "user_roles + has_role + claim_first_admin",
   "outcome": "migrate",
   "status": "verified",
-  "next_action": "first signed-in user claims admin at /admin"
+  "next_action": ""
  },
  {
   "capability": "uploaded file bytes",
   "source": "private media bucket",
   "outcome": "migrate",
   "status": "pending",
-  "next_action": "bucket created; user re-uploads posters/videos/logo or provides the files"
+  "next_action": "bucket created empty; user re-uploads posters/videos/logo or provides the files"
  },
  {
   "capability": "external providers",
-  "source": "APIShort (APISHORT_KEY secret)",
+  "source": "APIShort, DramaAPI",
   "outcome": "preserve",
   "status": "pending",
-  "next_action": "request APISHORT_KEY secret"
+  "next_action": "APIShort key entered in the import tab; live calls not exercised"
+ },
+ {
+  "capability": "external providers",
+  "source": "Meta Pixel / CAPI settings",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "admin re-enters pixel settings in the Pixels Set tab"
  },
  {
   "capability": "public endpoints",
-  "source": "none detected",
+  "source": "none in source; /api/public/hooks/video-auto-refresh added",
   "outcome": "n/a",
   "status": "verified",
   "next_action": ""
  },
  {
   "capability": "schedules",
-  "source": "none detected",
+  "source": "none in source; video-auto-refresh every 15 minutes added",
   "outcome": "n/a",
-  "status": "verified",
-  "next_action": ""
+  "status": "pending",
+  "next_action": "runs against the published app: publish first"
  },
  {
   "capability": "secrets",
-  "source": "APISHORT_KEY",
-  "outcome": "preserve",
+  "source": "APISHORT_KEY / DRAMAAPI_KEY project secrets replaced by encrypted keys entered in the console",
+  "outcome": "migrate",
   "status": "pending",
-  "next_action": "secure secret form"
+  "next_action": "admin enters the APIShort key"
+ },
+ {
+  "capability": "sign-in",
+  "source": "email + password, Google",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "sign-up and Google sign-in not exercised in a browser"
+ },
+ {
+  "capability": "cutover",
+  "source": "dramacool.lovable.app",
+  "outcome": "-",
+  "status": "pending",
+  "next_action": "publish this project"
  },
  {
   "capability": "verification",
   "source": "-",
   "outcome": "-",
-  "status": "verified",
-  "next_action": "build OK, 41 tests, browser checks with a temporary test user"
+  "status": "pending",
+  "next_action": "build OK, 117 tests, admin import tabs checked in a browser with a temporary test admin; player and live provider calls not exercised"
  }
 ]

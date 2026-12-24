@@ -153,7 +153,7 @@ export function RefreshConsole({ apiSource, label, providers }: { apiSource: Api
 
         {failureList('play', 'Échecs au clic sur Play', 'Séries dont au moins un épisode visé n’a pas pu être renouvelé quand un spectateur a lancé la lecture. Elles restent ici jusqu’à une relance réussie.', data.playFailures)}
         {failureList('auto', 'Échecs de la dernière mise à jour automatique', 'Remplacés à chaque nouvelle tentative automatique.', data.autoFailures)}
-        <details className="rounded-xl border border-border bg-surface p-3" data-testid={`${apiSource}-auto-successes`}>
+        <details className="rounded-xl border border-border bg-surface p-3" data-testid={`${apiSource}-auto-successes`} open={data.autoSuccesses.length > 0}>
           <summary className="cursor-pointer text-sm font-bold"><CheckCircle2 className="mr-1.5 inline h-4 w-4 text-neon" />Réussites de la dernière mise à jour automatique ({data.autoSuccesses.length})</summary>
           <p className="my-2 text-xs text-muted-foreground">Remplacées à chaque nouvelle tentative automatique.</p>
           {!data.autoSuccesses.length && <p className="text-xs text-muted-foreground">Aucune série renouvelée automatiquement pour l’instant.</p>}
