@@ -130,23 +130,32 @@ export type Database = {
           api_source: string
           auto_enabled: boolean
           auto_started_at: string | null
+          import_initial: number
           last_auto_note: string
           last_auto_run_at: string | null
+          watch_ahead: number
+          watch_percent: number
         }
         ComputedFields: never
         Insert: {
           api_source: string
           auto_enabled?: boolean
           auto_started_at?: string | null
+          import_initial?: number
           last_auto_note?: string
           last_auto_run_at?: string | null
+          watch_ahead?: number
+          watch_percent?: number
         }
         Update: {
           api_source?: string
           auto_enabled?: boolean
           auto_started_at?: string | null
+          import_initial?: number
           last_auto_note?: string
           last_auto_run_at?: string | null
+          watch_ahead?: number
+          watch_percent?: number
         }
         Relationships: []
       }
