@@ -7,7 +7,7 @@ import { readApiKey } from './api-keys.server';
 import { languageCode } from './language-detect';
 import { effectiveRefreshSeconds, nextVideoExpiry, videoIsExpired } from './video-refresh';
 import {
-  APISHORT_EPISODE_ENDPOINT, APISHORT_SERIES_ENDPOINT, ProviderError, aheadNumbers, chapterIdAt, executeRefresh, extractPlayUrl, providerMode,
+  APISHORT_EPISODE_ENDPOINT, APISHORT_SERIES_ENDPOINT, ProviderError, chapterIdAt, executeRefresh, extractPlayUrl, missingAhead, providerMode,
   type ApiSource, type ProviderCalls, type RefreshMode, type RefreshOutcome,
 } from './refresh-strategy';
 
@@ -33,8 +33,19 @@ interface EpisodeLite { id: string; number: number; video_url: string | null; vi
 export interface SeriesContext {
   id: string; title: string; source: string; provider: string; externalId: string; language: string | null;
   episodes: EpisodeLite[];
-  seconds: number; playAhead: number; autoAhead: number; wholeSeries: boolean;
+  seconds: number; autoAhead: number; wholeSeries: boolean;
+  /** Per-API settings: % of an episode watched before the next ones are loaded, and how many. */
+  watchPercent: number; watchAhead: number;
   mode: RefreshMode | null;
+}
+
+export interface ProgressiveSettings { importInitial: number; watchPercent: number; watchAhead: number }
+export const PROGRESSIVE_DEFAULTS: ProgressiveSettings = { importInitial: 2, watchPercent: 50, watchAhead: 3 };
+
+/** The three per-API settings of the progressive import (episode-by-episode providers only). */
+export async function readProgressiveSettings(admin: AdminClient, source: string): Promise<ProgressiveSettings> {
+  const { data } = await admin.from('api_refresh_settings').select('import_initial,watch_percent,watch_ahead').eq('api_source', source).maybeSingle();
+  return data ? { importInitial: data.import_initial, watchPercent: data.watch_percent, watchAhead: data.watch_ahead } : PROGRESSIVE_DEFAULTS;
 }
 
 export async function loadSeriesContext(admin: AdminClient, seriesId: string): Promise<SeriesContext> {
@@ -43,20 +54,25 @@ export async function loadSeriesContext(admin: AdminClient, seriesId: string): P
     .eq('id', seriesId).single();
   if (error || !series) throw new Error('Série introuvable');
   const provider = series.provider ?? '';
-  const { data: settings } = await admin.from('provider_refresh_settings').select('refresh_seconds,play_ahead,auto_ahead,whole_series')
-    .eq('api_source', series.source).eq('provider', provider).maybeSingle();
+  const [{ data: settings }, progressive] = await Promise.all([
+    admin.from('provider_refresh_settings').select('refresh_seconds,auto_ahead,whole_series').eq('api_source', series.source).eq('provider', provider).maybeSingle(),
+    readProgressiveSettings(admin, series.source),
+  ]);
   return {
     id: series.id, title: series.title, source: series.source, provider, externalId: series.external_id ?? '', language: series.language,
     episodes: [...series.episodes].sort((a, b) => a.number - b.number),
     seconds: effectiveRefreshSeconds(series.source, provider, settings?.refresh_seconds),
-    playAhead: settings?.play_ahead ?? 5, autoAhead: settings?.auto_ahead ?? 5, wholeSeries: settings?.whole_series ?? false,
+    autoAhead: settings?.auto_ahead ?? 5, wholeSeries: settings?.whole_series ?? false,
+    watchPercent: progressive.watchPercent, watchAhead: progressive.watchAhead,
     mode: providerMode(series.source, provider),
   };
 }
 
-function providerCalls(context: SeriesContext, key: string | undefined): ProviderCalls {
-  const { provider, externalId } = context;
-  if (context.source === 'dramaapi') {
+export interface ProviderRef { source: string; provider: string; externalId: string; lang: string }
+
+function providerCalls(ref: ProviderRef, key: string | undefined): ProviderCalls {
+  const { provider, externalId, lang } = ref;
+  if (ref.source === 'dramaapi') {
     return {
       wholeSeries: () => Promise.reject(new ProviderError('DramaAPI ne renvoie les liens qu’épisode par épisode', 'fatal')),
       episode: async (number) => {
@@ -65,7 +81,6 @@ function providerCalls(context: SeriesContext, key: string | undefined): Provide
       },
     };
   }
-  const lang = languageCode(context.language) ?? 'fr';
   const values = (extra: Record<string, string> = {}): Record<string, string> => {
     const out: Record<string, string> = { lang, locale: lang, ...extra };
     for (const field of ['bookId', 'id', 'series_id', 'vid', 'seriesId', 'drama_id']) out[field] = externalId;
@@ -119,7 +134,8 @@ export async function refreshSeries(
     if (!options.keyLoaded) { try { key = await readApiKey(context.source); } catch { keyError = 'Clé enregistrée illisible : remplacez-la dans l’onglet d’import'; } }
     outcome = keyError
       ? { links: [], skipped: [], requests: 0, halted: true, failures: targets.map((number) => ({ number, reason: keyError })) }
-      : await executeRefresh({ mode: context.mode, targets, allNumbers, ...(options.requested ? { requested: options.requested } : {}) }, providerCalls(context, key), { concurrency: CONCURRENCY });
+      : await executeRefresh({ mode: context.mode, targets, allNumbers, ...(options.requested ? { requested: options.requested } : {}) },
+        providerCalls({ source: context.source, provider: context.provider, externalId: context.externalId, lang: languageCode(context.language) ?? 'fr' }, key), { concurrency: CONCURRENCY });
   }
   const { error } = await admin.rpc('apply_refresh', {
     _series_id: context.id, _origin: options.origin, _links: outcome.links.map((link) => ({ number: link.number, url: link.url })), _failures: outcome.failures.map((failure) => ({ number: failure.number, reason: failure.reason })),
@@ -134,43 +150,64 @@ export async function refreshSeries(
 
 const expiredAt = (context: SeriesContext, episode: EpisodeLite, now: Date) => videoIsExpired(episode, context.seconds, now);
 
-/** Episodes an episode-by-episode provider should renew behind the one being played. */
-function playAheadTargets(context: SeriesContext, number: number, now: Date): number[] {
-  const wanted = context.wholeSeries ? context.episodes.map((episode) => episode.number).filter((n) => n !== number)
-    : aheadNumbers(context.episodes.map((episode) => episode.number), number, context.playAhead);
-  return wanted.filter((n) => { const episode = context.episodes.find((item) => item.number === n); return !!episode && expiredAt(context, episode, now); });
+/**
+ * Links of the first episodes of a series that is not saved yet, one request per episode.
+ * Used by the admin's import for episode-by-episode providers; nothing is written here.
+ */
+export function fetchEpisodeLinks(ref: ProviderRef, numbers: number[], key: string | undefined): Promise<RefreshOutcome> {
+  return executeRefresh({ mode: 'episode', targets: numbers, allNumbers: numbers, ...(numbers[0] ? { requested: numbers[0] } : {}) }, providerCalls(ref, key), { concurrency: CONCURRENCY });
 }
 
-export interface PlayResult { url: string; refreshed: boolean; prefetch: boolean; warning?: string }
+/** Episodes without a link that a viewer who is watching `number` will need next. */
+function aheadTargets(context: SeriesContext, number: number): number[] {
+  return missingAhead(context.episodes.map((episode) => ({ number: episode.number, url: episode.video_url })), number, context.watchAhead, context.wholeSeries);
+}
+const HTTP = /^https?:\/\//i;
 
-/** Play click: renews what the viewer needs now. The caller has already checked the viewer's access. */
+export interface PlayResult {
+  url: string; refreshed: boolean;
+  /** Percentage of the episode after which the player asks for the following episodes; null when there is nothing to load. */
+  advanceAt: number | null;
+  warning?: string;
+}
+
+/**
+ * Play click: a valid link is returned without any provider request; an expired, unreadable or not yet
+ * loaded one is fetched first. The caller has already checked the viewer's access.
+ */
 export async function playEpisode(admin: AdminClient, episodeId: string, userId: string, force: boolean): Promise<PlayResult> {
   const { data: row, error } = await admin.from('episodes').select('series_id,number,video_url').eq('id', episodeId).single();
   if (error || !row) throw new Error('Épisode introuvable');
-  if (!row.video_url) throw new Error('Aucune vidéo enregistrée pour cet épisode');
+  const stored = HTTP.test(row.video_url) ? row.video_url : '';
   const context = await loadSeriesContext(admin, row.series_id);
-  if (!context.mode) return { url: row.video_url, refreshed: false, prefetch: false };
-  await admin.from('watch_positions').upsert({ user_id: userId, series_id: context.id, episode_number: row.number, watched_at: new Date().toISOString() });
   const episode = context.episodes.find((item) => item.id === episodeId);
-  if (!episode) return { url: row.video_url, refreshed: false, prefetch: false };
+  if (!context.mode || !episode) {
+    if (!stored) throw new Error('Aucune vidéo enregistrée pour cet épisode');
+    return { url: stored, refreshed: false, advanceAt: null };
+  }
+  await admin.from('watch_positions').upsert({ user_id: userId, series_id: context.id, episode_number: row.number, watched_at: new Date().toISOString() });
+  const advanceAt = () => (context.mode === 'episode' && aheadTargets(context, row.number).length > 0 ? context.watchPercent : null);
   const soon = new Date(Date.now() + PLAY_MARGIN_MS);
   const age = Date.now() - new Date(episode.video_refreshed_at ?? episode.created_at).getTime();
-  const due = expiredAt(context, episode, soon) || (force && age > FORCE_MIN_AGE_MS);
-  if (!due) return { url: row.video_url, refreshed: false, prefetch: context.mode === 'episode' && playAheadTargets(context, row.number, soon).length > 0 };
+  const due = !stored || expiredAt(context, episode, soon) || (force && age > FORCE_MIN_AGE_MS);
+  if (!due) return { url: stored, refreshed: false, advanceAt: advanceAt() };
   const outcome = await refreshSeries(admin, context, { targets: [row.number], origin: 'play', requested: row.number });
   const link = outcome.links.find((item) => item.number === row.number);
-  if (link) return { url: link.url, refreshed: true, prefetch: context.mode === 'episode' && !outcome.halted };
+  if (link) return { url: link.url, refreshed: true, advanceAt: outcome.halted ? null : advanceAt() };
   const reason = outcome.failures.find((item) => item.number === row.number)?.reason ?? 'Renouvellement impossible';
-  return { url: row.video_url, refreshed: false, prefetch: false, warning: `Renouvellement impossible : ${reason}` };
+  return { url: stored, refreshed: false, advanceAt: null, warning: `${stored ? 'Renouvellement impossible' : 'Épisode indisponible pour l’instant'} : ${reason}` };
 }
 
-/** Second step of a Play click on an episode-by-episode provider: the following episodes, off the viewer's critical path. */
-export async function prefetchAfter(admin: AdminClient, episodeId: string): Promise<number> {
+/**
+ * Sent by the player once the viewer has watched the configured share of an episode (episode-by-episode
+ * providers): loads the following episodes that have no link yet, so the series fills up as people watch.
+ */
+export async function loadAhead(admin: AdminClient, episodeId: string): Promise<number> {
   const { data: row } = await admin.from('episodes').select('series_id,number').eq('id', episodeId).single();
   if (!row) return 0;
   const context = await loadSeriesContext(admin, row.series_id);
   if (context.mode !== 'episode') return 0;
-  const targets = playAheadTargets(context, row.number, new Date(Date.now() + PLAY_MARGIN_MS));
+  const targets = aheadTargets(context, row.number);
   if (!targets.length) return 0;
   return (await refreshSeries(admin, context, { targets, origin: 'play' })).links.length;
 }

@@ -86,7 +86,11 @@ export const prepareDramaApiImport = createServerFn({ method: 'POST' })
       const detail = normalizeDramaApiDetail(await client.detail(data.provider, data.externalId), data.provider);
       const listed = await allDramaApiEpisodes(client, data.provider, data.externalId);
       if (!listed.length) throw new Error('Aucun épisode retourné par DramaAPI');
-      return { series: dramaApiCard(detail), episodes: listed.map((episode, index) => ({ number: dramaApiEpisodeNumber(episode, index + 1), title: episode.title || `Épisode ${index + 1}` })) };
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { readProgressiveSettings } = await import('./video-refresh.server');
+      const { importInitial } = await readProgressiveSettings(supabaseAdmin, 'dramaapi');
+      // `initial`: how many first episodes get their link now; viewers load the others as they watch.
+      return { series: dramaApiCard(detail), initial: importInitial, episodes: listed.map((episode, index) => ({ number: dramaApiEpisodeNumber(episode, index + 1), title: episode.title || `Épisode ${index + 1}` })) };
     } catch (error) { throw new Error(dramaApiError(error)); }
   });
 
@@ -110,23 +114,25 @@ export const resolveDramaApiStreams = createServerFn({ method: 'POST' })
     });
   });
 
-/** Saves the completed import in one transaction, never replacing episode identities. */
+/** Saves the import in one transaction, never replacing episode identities. Episodes without a link are saved too and loaded when viewers reach them. */
 export const dramaApiImport = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => keySchema.extend({
     provider: z.string().max(40), category: z.string().max(60).default('Général'),
     language: z.string().max(40).optional(), series: seriesSchema,
-    episodes: z.array(streamEpisode.extend({ videoUrl: z.string().url().max(10000) })).min(1).max(5000),
+    episodes: z.array(streamEpisode.extend({ videoUrl: z.string().max(10000).refine(value => value === '' || /^https?:\/\//i.test(value), 'Lien vidéo non valide') })).min(1).max(5000),
     skipped: z.number().int().min(0).default(0),
   }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
+    const loaded = data.episodes.filter(episode => episode.videoUrl).length;
+    if (!loaded) throw new Error('Aucun épisode lisible ; import annulé');
     const { data: existing } = await context.supabase.from('series').select('episode_count')
       .eq('source', 'dramaapi').eq('provider', data.provider).eq('external_id', data.series.externalId).maybeSingle();
-    if (existing && existing.episode_count > data.episodes.length) throw new Error(`Import annulé : la série existante compte ${existing.episode_count} épisodes, seulement ${data.episodes.length} sont lisibles`);
+    if (existing && existing.episode_count > data.episodes.length) throw new Error(`Import annulé : la série existante compte ${existing.episode_count} épisodes, le fournisseur n’en liste que ${data.episodes.length}`);
     const { data: id, error } = await context.supabase.rpc('import_dramaapi_series', {
       _series: { ...data.series, provider: data.provider, category: data.category, language: data.language ?? '' }, _episodes: data.episodes,
     });
     if (error || !id) throw new Error('Import Cloud impossible ; aucune modification enregistrée');
-    return { id, episodes: data.episodes.length, skipped: data.skipped };
+    return { id, episodes: data.episodes.length, loaded, skipped: data.skipped };
   });

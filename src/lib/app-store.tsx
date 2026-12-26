@@ -62,7 +62,8 @@ export function AppStoreProvider({children}:{children:ReactNode}){
  const canWatch=useCallback((drama:DramaItem,index:number,isFree?:boolean)=>{
   const blocks=qc.getQueryData<SeasonBlock[]>(['series-structure',drama.seriesId]);
   const ep=blocks?.flatMap(b=>b.episodes)[index];
-  if(ep) return !!ep.videoUrl;
+  // The server says who may watch: an accessible episode can still be waiting for its link.
+  if(ep) return ep.canWatch ?? !!ep.videoUrl;
   return !!isFree || vipFor(drama);
  },[qc,vipFor]);
  const unlockEpisodeWithCoins=useCallback(async(bookId:string,episodeIndex:number)=>{

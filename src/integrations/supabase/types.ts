@@ -1136,6 +1136,19 @@ export type Database = {
         Args: { _episode_id: string; _method: string }
         Returns: boolean
       }
+      watch_episode_list: {
+        Args: { _series_id: string }
+        Returns: {
+          can_watch: boolean
+          download_enabled: boolean
+          id: string
+          is_free: boolean
+          number: number
+          season_id: string
+          title: string
+          video_url: string
+        }[]
+      }
       watch_episodes: {
         Args: { _series_id: string }
         Returns: {

@@ -1,7 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { endpointFields, endpointUrlPath, episodesEndpointKey, findItemArray, getProvider, hasVideo, listingEndpointKeys, normalizeEpisodes, normalizeSeries, trendingEndpointKey, type ApiSeriesCard } from './apishort';
+import { announcedEpisodeCount, endpointFields, endpointUrlPath, episodesEndpointKey, findItemArray, getProvider, hasVideo, listingEndpointKeys, normalizeEpisodes, normalizeSeries, trendingEndpointKey, type ApiProvider, type ApiSeriesCard } from './apishort';
+import { ProviderError, firstNumbers, progressiveEpisodes, providerMode } from './refresh-strategy';
 import { apishortRequest } from './apishort.server';
 import { apiKeyInfo, readApiKey } from './api-keys.server';
 
@@ -66,6 +67,41 @@ export const apishortBrowse = createServerFn({ method: 'POST' })
     }
   });
 
+/**
+ * Import for the providers that give one link per request: every episode of the series is saved, but only
+ * the first ones (per-API setting) get their link now. Viewers load the others as they watch.
+ */
+async function importProgressive(
+  provider: ApiProvider, data: { lang: string; series: { externalId: string; title: string; episodeCount: number } },
+  values: Record<string, string>, existingCount: number,
+): Promise<{ episodes: { title: string; videoUrl: string }[]; loaded: number }> {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { fetchEpisodeLinks, readProgressiveSettings } = await import('./video-refresh.server');
+  const key = await readApiKey('apishort');
+  const settings = await readProgressiveSettings(supabaseAdmin, 'apishort');
+  // The episode list (or, failing that, the series page) carries no link: it only tells how many episodes exist.
+  const listKey = provider.endpoints['episodes'] ? 'episodes' : provider.endpoints['detail'] ? 'detail' : undefined;
+  let titles: string[] = [];
+  let announced = data.series.episodeCount;
+  if (listKey === 'episodes' || (listKey && !announced && !existingCount)) {
+    try {
+      const raw = await apishortRequest(provider.id, listKey, values, key, HEALTH_SCOPE, 30000);
+      if (listKey === 'episodes') titles = normalizeEpisodes(raw).map((episode) => episode.title);
+      else announced = announcedEpisodeCount(raw);
+    } catch (error) {
+      if (error instanceof ProviderError && (error.kind === 'quota' || error.kind === 'auth')) throw error;
+    }
+  }
+  const wanted = settings.importInitial;
+  const total = Math.min(5000, Math.max(titles.length, announced, existingCount, wanted));
+  const outcome = await fetchEpisodeLinks({ source: 'apishort', provider: provider.id, externalId: data.series.externalId, lang: data.lang }, firstNumbers(total, wanted), key);
+  if (!outcome.links.length) throw new Error(`Import annulé : aucun des premiers épisodes n’a pu être chargé (${outcome.failures[0]?.reason ?? 'aucun lien reçu'})`);
+  // Without any announced count, the series only holds the episodes that answered.
+  const known = Math.max(titles.length, announced, existingCount);
+  const count = known > 0 ? total : Math.max(...outcome.links.map((link) => link.number));
+  return { episodes: progressiveEpisodes(count, titles, outcome.links), loaded: outcome.links.length };
+}
+
 export const apishortImport = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => inputSchema.omit({ query: true }).extend({
@@ -79,7 +115,15 @@ export const apishortImport = createServerFn({ method: 'POST' })
     const epKey = provider && episodesEndpointKey(provider);
     if (!provider || !epKey) throw new Error('Ce fournisseur ne propose pas d’épisodes importables');
     const values: Record<string, string> = { lang: data.lang, locale: data.lang, id: data.series.externalId };
-    for (const p of ['bookId', 'id', 'series_id', 'vid', 'seriesId']) values[p] = data.series.externalId;
+    for (const p of ['bookId', 'id', 'series_id', 'vid', 'seriesId', 'drama_id']) values[p] = data.series.externalId;
+    if (providerMode('apishort', provider.id) === 'episode') {
+      const { data: saved } = await context.supabase.from('series').select('episode_count').eq('source', 'apishort').eq('provider', provider.id).eq('external_id', data.series.externalId).maybeSingle();
+      const progressive = await importProgressive(provider, data, values, saved?.episode_count ?? 0);
+      const { data: id, error } = await context.supabase.rpc('import_apishort_series', { _series: { ...data.series, provider: provider.id, category: data.category }, _episodes: progressive.episodes });
+      if (error || !id) throw new Error('Import Cloud impossible ; aucune modification enregistrée');
+      if (data.language) await context.supabase.from('series').update({ language: data.language }).eq('id', id);
+      return { id, episodes: progressive.episodes.length, skipped: 0, loaded: progressive.loaded };
+    }
     // A full episode list is a large response: allow more time than a listing.
     const raw = await apishortRequest(provider.id, epKey, values, await readApiKey('apishort'), HEALTH_SCOPE, 30000);
     const all = normalizeEpisodes(raw);

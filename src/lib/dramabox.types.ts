@@ -29,6 +29,8 @@ export interface DramaEpisode {
   chapterName: string;
   isFree: boolean;
   videoUrl: string;
+  /** The viewer may watch this episode, even when its link is not loaded yet. Absent on sources without an account check. */
+  canWatch?: boolean;
   videoUrl540?: string;
   videoUrl720?: string;
   videoUrl1080?: string;

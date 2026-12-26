@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { apiKeyInfo, removeApiKey, writeApiKey } from './api-keys.server';
-import { loadSeriesContext, playEpisode, prefetchAfter, refreshSeries } from './video-refresh.server';
+import { loadAhead, loadSeriesContext, playEpisode, readProgressiveSettings, refreshSeries } from './video-refresh.server';
 
 async function assertAdmin(supabase: { rpc: (fn: 'has_role', args: { _user_id: string; _role: 'admin' }) => PromiseLike<{ data: boolean | null }> }, userId: string) {
   const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
@@ -22,9 +22,10 @@ export const getRefreshConsole = createServerFn({ method: 'GET' })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const [key, auto, settings, results] = await Promise.all([
+    const [key, auto, progressive, settings, results] = await Promise.all([
       apiKeyInfo(data.apiSource),
       supabaseAdmin.from('api_refresh_settings').select('auto_enabled,last_auto_run_at,last_auto_note').eq('api_source', data.apiSource).maybeSingle(),
+      readProgressiveSettings(supabaseAdmin, data.apiSource),
       supabaseAdmin.from('provider_refresh_settings').select('provider,refresh_seconds,play_ahead,auto_ahead,whole_series').eq('api_source', data.apiSource),
       supabaseAdmin.from('refresh_series_results').select('id,origin,status,series_id,series_title,provider,renewed,attempted_at,refresh_episode_failures(episode_number,reason)')
         .eq('api_source', data.apiSource).order('attempted_at', { ascending: false }).order('id').limit(300),
@@ -38,6 +39,7 @@ export const getRefreshConsole = createServerFn({ method: 'GET' })
       }));
     return {
       key,
+      progressive,
       auto: { enabled: auto.data?.auto_enabled ?? false, lastRunAt: auto.data?.last_auto_run_at ?? null, note: auto.data?.last_auto_note ?? '' },
       settings: (settings.data ?? []).map((row) => ({ provider: row.provider, seconds: row.refresh_seconds, playAhead: row.play_ahead, autoAhead: row.auto_ahead, wholeSeries: row.whole_series })),
       playFailures: list('play', 'error'), autoFailures: list('auto', 'error'), autoSuccesses: list('auto', 'success'),
@@ -69,6 +71,21 @@ export const setAutoRefresh = createServerFn({ method: 'POST' })
     const { error } = await supabaseAdmin.from('api_refresh_settings').update({ auto_enabled: data.enabled, auto_started_at: null }).eq('api_source', data.apiSource);
     if (error) throw new Error('Le réglage n’a pas pu être enregistré');
     return { enabled: data.enabled };
+  });
+
+/** The three settings of the progressive import, one set per API. They only concern episode-by-episode providers. */
+export const saveProgressiveSettings = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    apiSource, importInitial: z.number().int().min(1).max(20), watchPercent: z.number().int().min(1).max(100), watchAhead: z.number().int().min(0).max(20),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { error } = await supabaseAdmin.from('api_refresh_settings')
+      .update({ import_initial: data.importInitial, watch_percent: data.watchPercent, watch_ahead: data.watchAhead }).eq('api_source', data.apiSource);
+    if (error) throw new Error('Les réglages n’ont pas pu être enregistrés');
+    return true;
   });
 
 export const saveProviderRefresh = createServerFn({ method: 'POST' })
@@ -123,7 +140,7 @@ export const retryRefresh = createServerFn({ method: 'POST' })
     return { tried: todo.map((row) => row.series_id), remaining: halted ? 0 : pending.length - todo.length, renewed, failed, halted };
   });
 
-/** Called when an accessible episode opens: an expired or unreadable link is renewed before the player receives it. */
+/** Called when an accessible episode opens: an expired, unreadable or not yet loaded link is fetched before the player receives it. */
 export const getPlayableEpisode = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ episodeId: z.string().uuid(), force: z.boolean().default(false) }).parse(d))
@@ -134,7 +151,7 @@ export const getPlayableEpisode = createServerFn({ method: 'GET' })
     return playEpisode(supabaseAdmin, data.episodeId, context.userId, data.force);
   });
 
-/** Sent by the player right after Play on an episode-by-episode provider: renews the next episodes without holding the video. */
+/** Sent by the player once the viewer reached the configured share of an episode: loads the next episodes that have no link yet. */
 export const prefetchNextEpisodes = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ episodeId: z.string().uuid() }).parse(d))
@@ -142,5 +159,5 @@ export const prefetchNextEpisodes = createServerFn({ method: 'POST' })
     const { data: allowed } = await context.supabase.rpc('episode_access', { _episode_id: data.episodeId });
     if (!allowed) return { renewed: 0 };
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    return { renewed: await prefetchAfter(supabaseAdmin, data.episodeId) };
+    return { renewed: await loadAhead(supabaseAdmin, data.episodeId) };
   });

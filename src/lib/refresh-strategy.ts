@@ -33,6 +33,34 @@ export function aheadNumbers(all: readonly number[], from: number, count: number
   return [...all].sort((a, b) => a - b).filter((n) => n > from).slice(0, Math.max(0, count));
 }
 
+const HTTP_LINK = /^https?:\/\//i;
+/**
+ * Episodes after `from` that have no link saved yet: the `count` next ones, or every other episode of the
+ * series when `whole` is on. An episode that already has a link is never asked again here, even expired:
+ * it is renewed when a viewer opens it.
+ */
+export function missingAhead(episodes: readonly { number: number; url: string | null }[], from: number, count: number, whole: boolean): number[] {
+  const all = episodes.map((episode) => episode.number);
+  const wanted = whole ? all.filter((number) => number !== from).sort((a, b) => a - b) : aheadNumbers(all, from, count);
+  return wanted.filter((number) => !HTTP_LINK.test(episodes.find((episode) => episode.number === number)?.url ?? ''));
+}
+
+/** True once playback reached `percent` % of the episode; never before the duration is known. */
+export function reachedPercent(current: number, duration: number, percent: number): boolean {
+  return Number.isFinite(duration) && duration > 0 && (current / duration) * 100 >= percent;
+}
+
+/** Episode numbers whose link is loaded by the admin's import: the first `count` of `total`. */
+export function firstNumbers(total: number, count: number): number[] {
+  return Array.from({ length: Math.max(0, Math.min(total, count)) }, (_, index) => index + 1);
+}
+
+/** Rows a progressive import saves: every episode of the series, with a link only where one was loaded. */
+export function progressiveEpisodes(total: number, titles: readonly string[], links: readonly RefreshLink[]): { title: string; videoUrl: string }[] {
+  const byNumber = new Map(links.map((link) => [link.number, link.url]));
+  return Array.from({ length: total }, (_, index) => ({ title: titles[index] ?? '', videoUrl: byNumber.get(index + 1) ?? '' }));
+}
+
 export type ProviderErrorKind = 'quota' | 'auth' | 'locked' | 'transient' | 'fatal';
 /** quota/auth stop the batch, locked episodes are skipped, transient errors are retried once. */
 export class ProviderError extends Error {

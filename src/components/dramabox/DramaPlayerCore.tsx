@@ -30,6 +30,7 @@ import {
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { getPlayableEpisode, prefetchNextEpisodes } from "@/lib/video-refresh.functions";
+import { reachedPercent } from "@/lib/refresh-strategy";
 import { getDramaEpisodes, getDownloadUrl } from "@/lib/dramabox.functions";
 import type { DramaItem } from "@/lib/dramabox.types";
 import { useAppStore } from "@/lib/app-store";
@@ -147,13 +148,15 @@ export function DramaPlayerCore({
     queryFn: () => resolveVideo({ data: { episodeId: playableId!, force: forcedEpisode === playableId } }),
     staleTime: 0, retry: false, refetchOnWindowFocus: false,
   });
-  // Episode-by-episode providers: the next episodes are renewed behind the video, never before it starts.
-  const prefetchedFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!playback.data?.prefetch || !playableId || prefetchedFor.current === playableId) return;
-    prefetchedFor.current = playableId;
+  // Episode-by-episode providers: once the viewer has watched the share of the episode set by the admin,
+  // the following episodes that have no link yet are loaded. Sent once per episode.
+  const advancedFor = useRef<string | null>(null);
+  const loadAheadAt = (current: number, total: number) => {
+    const percent = playback.data?.advanceAt;
+    if (percent == null || !playableId || advancedFor.current === playableId || !reachedPercent(current, total, percent)) return;
+    advancedFor.current = playableId;
     void prefetchNext({ data: { episodeId: playableId } }).catch(() => undefined);
-  }, [playback.data, playableId, prefetchNext]);
+  };
   const reportUnreadableRef = useRef<() => void>(() => undefined);
   const reportUnreadable = () => { if (drama.seriesId && playableId && forcedEpisode !== playableId) setForcedEpisode(playableId); };
   reportUnreadableRef.current = reportUnreadable;
@@ -440,6 +443,7 @@ export function DramaPlayerCore({
               const ct = e.currentTarget.currentTime;
               const dur = e.currentTarget.duration || 0;
               setCurrentTime(ct);
+              loadAheadAt(ct, dur);
               if (Math.floor(ct) % 5 === 0) {
                 recordProgress(drama, epIndex, ct, dur);
               }

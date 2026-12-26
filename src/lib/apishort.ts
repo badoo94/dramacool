@@ -158,6 +158,16 @@ export function normalizeSeries(o: Obj): ApiSeriesCard | null {
   };
 }
 
+const COUNT_KEYS = ["chapterCount", "totalEpisodes", "episode_count", "episodeCount", "total_episodes", "chapter_count", "episodes_count", "episode_total", "totalEpisode"];
+/** Number of episodes a series page announces, wherever the provider nests it; 0 when it says nothing. */
+export function announcedEpisodeCount(payload: unknown, depth = 0): number {
+  if (depth > 4 || !isObj(payload)) return 0;
+  const own = Number(pick(payload, COUNT_KEYS));
+  if (Number.isInteger(own) && own > 0) return own;
+  for (const value of Object.values(payload)) { const found = announcedEpisodeCount(value, depth + 1); if (found) return found; }
+  return 0;
+}
+
 const VIDEO_URL = /^https?:\/\//i;
 export const hasVideo = (e: ApiEpisodeRow): boolean => VIDEO_URL.test(e.videoUrl);
 

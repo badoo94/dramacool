@@ -30,15 +30,15 @@ export async function fetchDramaDetailServer(bookId:string,client:Client):Promis
 export async function fetchDramaEpisodesServer(bookId:string,client:Client):Promise<DramaEpisodesResponse>{
  const id=seriesId(bookId); if(!id) return {bookId,episodes:[],source:'cloud'};
  await fetchDramaDetailServer(bookId,client);
- const {data,error}=await client.rpc('watch_episodes',{_series_id:id});
+ const {data,error}=await client.rpc('watch_episode_list',{_series_id:id});
  if(error) throw new Error('Épisodes Cloud indisponibles');
- return {bookId,source:'cloud',episodes:(data??[]).map((ep,i)=>({chapterId:ep.id,chapterIndex:i,chapterName:ep.title||`Épisode ${ep.number}`,isFree:ep.is_free,videoUrl:ep.video_url,downloadEnabled:ep.download_enabled}))};
+ return {bookId,source:'cloud',episodes:(data??[]).map((ep,i)=>({chapterId:ep.id,chapterIndex:i,chapterName:ep.title||`Épisode ${ep.number}`,isFree:ep.is_free,videoUrl:ep.video_url,canWatch:ep.can_watch,downloadEnabled:ep.download_enabled}))};
 }
 export async function fetchStructureServer(id:string,client:Client){
  await fetchDramaDetailServer(id,client);
  const [{data:seasons,error:se},{data:eps,error}]=await Promise.all([
-  client.from('seasons').select('id,number,title').eq('series_id',id).order('number'),client.rpc('watch_episodes',{_series_id:id})]);
+  client.from('seasons').select('id,number,title').eq('series_id',id).order('number'),client.rpc('watch_episode_list',{_series_id:id})]);
  if(error || se) throw new Error('Épisodes indisponibles');
- const episodes=(eps??[]).map((e,i)=>({chapterId:e.id,chapterIndex:i,chapterName:e.title||`Épisode ${e.number}`,isFree:e.is_free,videoUrl:e.video_url,downloadEnabled:e.download_enabled,seasonId:e.season_id}));
+ const episodes=(eps??[]).map((e,i)=>({chapterId:e.id,chapterIndex:i,chapterName:e.title||`Épisode ${e.number}`,isFree:e.is_free,videoUrl:e.video_url,canWatch:e.can_watch,downloadEnabled:e.download_enabled,seasonId:e.season_id}));
  return seasons?.length ? seasons.map(s=>({id:s.id,number:s.number,title:s.title||`Saison ${s.number}`,episodes:episodes.filter(e=>e.seasonId===s.id)})) : [{id:null,number:1,title:'Épisodes',episodes}];
 }
